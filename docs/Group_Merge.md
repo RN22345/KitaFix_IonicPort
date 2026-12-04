@@ -13,12 +13,14 @@ Teams 3 and 4 had no shared git history. For each, the snapshot was compared wit
 
 ## App map
 
-| Path | Who | Guard | Shell |
-|---|---|---|---|
-| `/accounts-*` | Team 1 | Team 1 guards | none (own pages) |
-| `/tabs/...` | Team 2 booking + Team 4 `leave-review/:repairId` | customer | `src/app/tabs` |
-| `/admin` | Team 4 Overview / Insights | admin | Team 4 `staff-shell` (tabs: Overview, Insights, Repairs, Accounts) |
-| `/ops/...` | Team 3 Portal / Queue / Services | admin or technician | `src/app/ops` (Team 3's tab bar, moved off `/tabs`) |
+| Path | Who | Shell (one top bar, one tab bar) |
+|---|---|---|
+| `/accounts-login`, `-signup`, `-verify-email`, `-forgot-password`, `-reset-password` | signed-out pages (Team 1) | none |
+| `/tabs/...` | customer: Team 2 booking, Team 4 `my-repairs/review/:repairId`, Team 1 `account` | `src/app/tabs`: Home, Book, Repairs, Account |
+| `/ops/...` | technician: Team 3 `repair-queue`, Team 1 `account` | `src/app/ops`: Repairs, Account |
+| `/admin/...` | admin: Team 4 `overview` and `insights`, Team 3 `repair-queue` and `service-catalog`, Team 1 `accounts`, `accounts/roles`, `accounts/profile/:id` and `account` | `src/app/admin`: Overview, Repairs, Services, Insights, Accounts |
+
+Old addresses (`/accounts-my-account`, `/accounts-list`, `/ops/...` for an admin, `/tabs/leave-review/...`) redirect to the same page inside the shell of the user's own role. See `src/app/app.routes.ts` and `src/app/shell/shell-routes.ts`.
 
 Landing after login (`accountLoginDestination`): customer `/tabs`, admin `/admin`, technician `/ops/repair-queue`.
 
@@ -54,10 +56,10 @@ Run order on a fresh database: 0001, 0002 (stub, kept), 0020-0025, **0030-0032 (
 
 ## Overlaps for the group to decide
 
-- **Team 3 Admin Portal vs Team 4 Overview.** Both show summary cards and the latest repairs. Plan v5 gave the summary cards to Team 4. Both are kept for now.
+- **Team 3 Admin Portal vs Team 4 Overview.** Both show summary cards and the latest repairs. Plan v5 gave the summary cards to Team 4. Both are kept for now. **Since 4 Dec:** the Portal has no tab any more and is number 5 in `docs/Removal_Candidates.md`.
 - **Team 3 `repair_status_events` vs Team 4 `v_repair_status_summary`.** Both feed reporting. They don't conflict, but Team 4 could read Team 3's feed for trends.
 - **Two sets of admin role functions** (see Database above).
-- **Three bottom bars:** customer, `/admin` and `/ops`, plus Team 1's own `.acc-tabbar`. See `docs/UI_Unification_Plan.md`.
+- **Three bottom bars:** solved on 4 Dec, see "App-wide cleanup" below.
 
 ## Questions for the teams
 
@@ -190,9 +192,54 @@ Fixed:
 **Team 4 - Insights**
 - Your table and admin screens are unchanged. Customers now also see reviews (anonymous) through 0094; if you add review fields, decide whether they are safe to show and add them to `get_public_reviews` in a new migration.
 
+## App-wide cleanup (4 Dec, branch `fix/app-wide-cleanup`)
+
+Every screen of every role was opened on a local Supabase stack: phone (360 and 375 px) and desktop, dark and light. The design basis is Team 2's front end (the `--kf-*` tokens), because no other design was proposed.
+
+**Everyone**
+- **One shell for each role.** Before, an admin met three different tab bars, and Team 1's pages opened with their own bar on top of the others. Now every page of a role is a child of one shell. See the app map above.
+- All screens read the same tokens, so dark and light work everywhere.
+- Features that look finished but are not connected to anything are marked `REMOVE-CANDIDATE` in the code and listed in `docs/Removal_Candidates.md`. Nothing on that list was removed.
+- `npm test` now also runs Team 1's tests. CI did not run them before, so they had gone stale.
+
+**Team 1 - Accounts**
+- `accounts.scss` is loaded once, from `src/global.scss`, and uses the tokens. The page `.scss` files that only imported it are gone, and so is `.acc-tabbar`.
+- The photo crop box was copied in Sign up and Edit profile. It is now one component, `ui/photo-crop.component.ts`.
+- Sign-out is in one place: `services/sign-out.ts`.
+- A signed-in user who opens the sign-up address is sent to their own home, the same as for the login address.
+- Tests: 83 of 83 pass (51 before). The app was right in all 32 cases. The fakes did not know newer code (`navigator.onLine`, signals, the photo crop, the address field).
+
+**Team 2 - Booking (us)**
+- Failed test cases, all fixed:
+
+| Case | Cause | Now |
+|---|---|---|
+| TC-0014 | The "required" error showed as soon as a field lost focus | Errors show only after Next |
+| TC-0029 | No active service matched Battery, and the form showed the check fee alone as the total | A problem with no service shows "Quoted at the shop". The total adds up when the service is active |
+| TC-0041 | In Reschedule, every date pick reset the date to the old one | The booking moves to the new day, and a message confirms it |
+| TC-0042 | Same cause. The booking's own hour was also offered again | Only free hours are listed |
+| TC-0064 | A brand that is not on the list blocked the form | "Use ... anyway" accepts it, and the text is stored as plain text |
+
+- Hours of today that have already started are not offered any more.
+- A slow answer for one day can no longer fill in the hours of another day.
+
+**Team 3 - Repair Ops**
+- The three pages share `pages/repair-ops.shared.scss`.
+- A service with an empty price was saved as a free service. It is now refused, and the form stays open with what was typed.
+- Messages appear at the top, because at the bottom they covered the tab bar.
+
+**Team 4 - Insights**
+- The `/admin` shell moved from `libs/insights` to `src/app/admin`, because all teams are in it now.
+- The review page is at `my-repairs/review/:repairId`, so the Repairs tab stays selected. The old address redirects.
+
+**To do by the admin, in the live project**
+- **Battery Replacement** was switched off in the service list when the test cases were run. Switch it on (Services tab), or TC-0029 cannot show a price.
+- Add a service for Camera and Speaker / mic, for example "Diagnosis". See `docs/Removal_Candidates.md`.
+
 ## Checks run
 
-- `ng build`: OK. The only warnings are budgets: initial bundle and per-file SCSS.
-- `vitest run`: 49/49 pass.
-- Team 1 `node --test`: 51 pass, 32 fail, the same as on `group-a` before the merge.
-- Not run: migrations on a local stack or on hosted, and a click-through in the browser.
+On `fix/app-wide-cleanup`:
+- `ng build`: OK.
+- `npm test`: 59 of 59 (Vitest) and 83 of 83 (Team 1) pass.
+- Click-through in Chromium against a local stack with all migrations, as customer, technician, admin and signed out.
+- Not run: the Android build, and the live project.

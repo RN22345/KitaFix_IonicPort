@@ -33,7 +33,7 @@ git clone https://github.com/RN22345/KitaFix_IonicPort.git
 cd KitaFix_IonicPort
 npm ci
 npm start            # http://localhost:4200
-npm test             # unit tests (Vitest)
+npm test             # unit tests (Vitest, then node --test for libs/accounts)
 ```
 
 Runs offline on `.ts` placeholder data by default. The repo also points at a
