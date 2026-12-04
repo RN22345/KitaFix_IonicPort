@@ -1,3 +1,5 @@
+import { RepairStatus } from '@kitafix/shared-types';
+
 /** One review as the admin sees it (review + repair + names). */
 export interface AdminReview {
   id: string;
@@ -29,4 +31,4 @@ export interface ReviewSummary {
   stars: Record<1 | 2 | 3 | 4 | 5, number>;
 }
 
-export interface LatestRepair { id: string; device: string; status: string; createdAt: string }
+export interface LatestRepair { id: string; device: string; status: RepairStatus; createdAt: string }

@@ -141,6 +141,16 @@
         }
       </ol>
 
+      @if (loadError(); as message) {
+        <div class="load-error" role="alert">
+          <ion-icon name="alert-circle-outline"></ion-icon>
+          <p>{{ message }}</p>
+          <button type="button" [disabled]="retrying()" (click)="retryLoad()">
+            {{ retrying() ? 'Trying...' : 'Try again' }}
+          </button>
+        </div>
+      }
+
       <form [formGroup]="form" novalidate (submit)="$event.preventDefault()">
         @switch (step()) {
           <!-- 1. Device and problem -->
@@ -236,6 +246,7 @@
               } @else if (deviceProblem() === 'brand') {
                 <ion-note class="error" color="danger" role="alert">
                   That brand isn't in our list. Pick one, or tick "Not in the list".
+                  <button type="button" class="use-typed" (click)="useAsTyped()">Use "{{ values().device_brand.trim() }}" anyway</button>
                 </ion-note>
               }
 
@@ -289,6 +300,7 @@
               } @else if (deviceProblem() === 'model') {
                 <ion-note class="error" color="danger" role="alert">
                   That model isn't in our list. Pick one, or tick "Not in the list".
+                  <button type="button" class="use-typed" (click)="useAsTyped()">Use "{{ values().device_model.trim() }}" anyway</button>
                 </ion-note>
               } @else if (typingFreely()) {
                 <p class="field-hint">
@@ -539,11 +551,23 @@
                     <span>{{ money(issue.extraFee) }}</span>
                   </div>
                 }
-                <div class="row total">
-                  <span>Total</span>
-                  <span>{{ money(estimate().total) }}</span>
-                </div>
-                <p class="note">The shop confirms the final price after checking your device. You pay at the shop.</p>
+                @if (mainService()) {
+                  <div class="row total">
+                    <span>Total</span>
+                    <span>{{ money(estimate().total) }}</span>
+                  </div>
+                  <p class="note">The shop confirms the final price after checking your device. You pay at the shop.</p>
+                } @else {
+                  <!-- No service for these problems: adding up only the check fees would look like the full price. -->
+                  <div class="row total">
+                    <span>Repair</span>
+                    <span>Quoted at the shop</span>
+                  </div>
+                  <p class="note">
+                    We have no fixed price for this repair yet. The shop tells you the price after checking your device,
+                    before any work starts.
+                  </p>
+                }
               </div>
             </div>
           }

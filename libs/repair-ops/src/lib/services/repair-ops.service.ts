@@ -1,5 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { BOOKING_CONFIG, TechnicianOption, TechniciansGateway } from '@kitafix/booking';
+import {
+  BOOKING_CONFIG, TechnicianOption, TechniciansGateway, normalizeTime, slotHasStarted,
+} from '@kitafix/booking';
 import { RepairStatus } from '@kitafix/shared-types';
 import { RepairOpsRepository } from '../data-access/repair-ops.repository';
 import { RepairOpsSession } from '../data-access/session/repair-ops-session';
@@ -70,11 +72,12 @@ export class RepairOpsService {
     }
   }
 
-  async ensureLoaded(): Promise<void> {
-    await this.loadActor();
-    if (this.repairs().length === 0 && !this.loading()) {
-      await this.load();
-    }
+  /** For a page that is entered: who is signed in, then a fresh list. */
+  async refresh(): Promise<void> {
+    if (this.loading()) return;
+    this.loading.set(true);
+    if (await this.loadActor()) await this.load();
+    else this.loading.set(false);
   }
 
   /** Who is signed in (admin or technician). Cached after the first successful call. */
@@ -213,9 +216,13 @@ export class RepairOpsService {
     return created;
   }
 
+  /** Free hours at that branch, without the hour the repair already has and hours that have started. */
   async availableSlots(repair: QueueRepair, bookingDate: string): Promise<string[]> {
     const taken = await this.repo.takenSlots(repair.location, bookingDate, repair.id);
-    return this.bookingConfig.slotTimes.filter((slot) => !taken.includes(slot.slice(0, 5)));
+    if (repair.booking_date === bookingDate) taken.push(normalizeTime(repair.booking_time));
+    return this.bookingConfig.slotTimes.filter(
+      (slot) => !taken.includes(normalizeTime(slot)) && !slotHasStarted(bookingDate, slot),
+    );
   }
 
   private replace(updated: QueueRepair): void {

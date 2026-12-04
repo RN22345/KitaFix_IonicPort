@@ -7,7 +7,7 @@
     <h1 class="acc-title">Create account</h1>
     <p class="acc-subtitle">Book, repair and track your devices with KitaFix.</p>
 
-        <form [attr.aria-busy]="busy()" class="acc-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+    <form [attr.aria-busy]="busy()" class="acc-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
       <div class="acc-avatar">
         <div class="acc-avatar__img">
           @if (photoPreview()) {
@@ -20,7 +20,7 @@
                 aria-label="Upload profile picture">
           <ion-icon name="camera-outline"></ion-icon>
         </button>
-        <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onPhotoSelected($event)" />
+        <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="crop.choose($event)" />
       </div>
       @if (photoPreview()) {
         <button type="button" class="acc-link-btn" (click)="removePhoto()">Remove photo</button>
@@ -183,35 +183,8 @@
       Already have an account? <a class="acc-link" routerLink="/accounts-login">Log in</a>
     </p>
   </main>
-    <!-- Crop box: the user moves and zooms the picture inside a square -->
-  @if (cropSrc()) {
-    <div slot="fixed" class="acc-dialog-backdrop">
-      <div class="acc-dialog" role="dialog" aria-modal="true">
-        <h2>Adjust photo</h2>
-        <p>Drag the picture to move it. Use the slider to zoom.</p>
+  <acc-photo-crop slot="fixed" #crop (cropped)="setPhoto($event)" (failed)="photoError.set($event)"></acc-photo-crop>
 
-        <div class="acc-crop" [style.width.px]="cropBox" [style.height.px]="cropBox"
-             (pointerdown)="onCropPointerDown($event)"
-             (pointermove)="onCropPointerMove($event)"
-             (pointerup)="onCropPointerUp()"
-             (pointercancel)="onCropPointerUp()">
-          <img class="acc-crop__img" [src]="cropSrc()" alt="Photo to crop" draggable="false"
-               [style.width.px]="naturalW() * scale()" [style.height.px]="naturalH() * scale()"
-               [style.left.px]="offsetX()" [style.top.px]="offsetY()" />
-          <!-- The circle shows how the picture will look as an avatar -->
-          <div class="acc-crop__circle"></div>
-        </div>
-
-        <input class="acc-crop__zoom" type="range" min="1" max="3" step="0.01"
-               [value]="zoom()" (input)="onZoomChange($event)" aria-label="Zoom" />
-
-        <div class="acc-dialog__actions">
-          <button type="button" class="acc-btn acc-btn--outline" (click)="closeCropper()">Cancel</button>
-          <button type="button" class="acc-btn" (click)="applyCrop()">Use photo</button>
-        </div>
-      </div>
-    </div>
-  }
   <!-- Terms and Privacy Notice -->
   @if (showTerms()) {
     <div slot="fixed" class="acc-dialog-backdrop">

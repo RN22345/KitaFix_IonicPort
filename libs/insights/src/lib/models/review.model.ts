@@ -1,3 +1,5 @@
+import { formatBookingDate, toLocalIsoDate } from '@kitafix/booking';
+
 /** A customer review of one completed repair (mirrors public.reviews). */
 export interface Review {
   id: string;
@@ -33,3 +35,8 @@ export function starText(rating: number): string {
 }
 
 export class ReviewRuleError extends Error {}
+
+/** "Dec 4, 2026" in the reader's own time zone (cutting the text gives the UTC day). */
+export function localDay(iso: string): string {
+  return formatBookingDate(toLocalIsoDate(new Date(iso)));
+}

@@ -150,7 +150,6 @@ export class AccountsAuthService {
 
     await this.savePendingTerms(email); // record the terms agreed at signup
     await this.savePendingAvatar(email); // save the picture chosen at signup
-    await this.savePendingAvatar(email); // save the picture chosen at signup
   }
 
   async resendSignupCode(email: string): Promise<void> {
@@ -509,7 +508,7 @@ export class AccountsAuthService {
             // Show safe, actionable categories rather than raw backend messages,
             // which can contain personal field values or database details.
             if (error.code === 'PGRST204' || error.code === '42703') {
-              throw failure('Your profile could not be saved because the profile database needs an update. Ask the administrator to check the profile fields, including the address migration (0095). Your edits are still here.');
+              throw failure('Your profile could not be saved because the profile database needs an update. Ask the administrator to check the profile fields. Your edits are still here.');
             }
             if (error.code === '42501' || error.code === 'PGRST116') {
               throw failure('Your profile could not be saved because profile update access could not be confirmed. Sign in again and retry. If it continues, ask the administrator to check own-profile update permissions. Your edits are still here.');

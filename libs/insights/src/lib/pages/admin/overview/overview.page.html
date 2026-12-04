@@ -1,10 +1,14 @@
-<ion-content [fullscreen]="true">
-  <div class="wrap">
-    <section class="banner">
-      <span class="eyebrow">Admin</span>
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="kf-page stack">
+    <header class="kf-hero">
+      <p class="kf-hero__eyebrow"><ion-icon name="storefront-outline"></ion-icon> Shop</p>
       <h1>Overview</h1>
-      <p>The shop at a glance: repairs and customer ratings.</p>
-    </section>
+      <p class="kf-hero__sub">The shop at a glance: repairs and customer ratings.</p>
+    </header>
 
     @if (error()) { <p class="error">{{ error() }}</p> }
 
@@ -21,7 +25,7 @@
       @if (summary().totalReviews > 0) {
         <div class="rating-line"><span class="star">★</span> {{ summary().averageRating }} <small>· {{ summary().totalReviews }} reviews · {{ needsReply() }} waiting for a reply</small></div>
       } @else {
-        <p class="empty">No reviews yet. Ratings appear here after customers review a completed repair.</p>
+        <p class="empty">{{ loading() ? 'Loading…' : 'No reviews yet. Ratings appear here after customers review a completed repair.' }}</p>
       }
     </section>
 
@@ -30,15 +34,16 @@
       <p class="sub">The 5 newest repair requests.</p>
       @for (r of latest(); track r.id) {
         <div class="row">
-          <div><strong>#{{ r.id }} · {{ r.device }}</strong><br /><span>{{ r.createdAt.slice(0, 10) }}</span></div>
-          <span class="badge">{{ r.status }}</span>
+          <div><strong>#{{ r.id }} · {{ r.device }}</strong><br /><span>{{ day(r.createdAt) }}</span></div>
+          <app-status-badge [status]="r.status"></app-status-badge>
         </div>
       } @empty {
-        <p class="empty">No repairs yet.</p>
+        <p class="empty">{{ loading() ? 'Loading…' : 'No repairs yet.' }}</p>
       }
     </section>
 
     <div class="links">
+      <a class="link" routerLink="/admin/repair-queue">Open the queue</a>
       <a class="link" routerLink="/admin/insights">Read reviews</a>
       <a class="link" routerLink="/admin/insights" [queryParams]="{ view: 'reports' }">See reports</a>
     </div>

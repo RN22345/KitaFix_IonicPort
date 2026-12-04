@@ -18,7 +18,6 @@ import {
   selector: 'app-forgot-password',
   standalone: true,
   templateUrl: './forgot-password.page.html',
-  styleUrl: './forgot-password.page.scss',
   imports: [
     IonContent,
     IonIcon,

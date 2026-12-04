@@ -1,23 +1,23 @@
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { IonContent, IonIcon } from '@ionic/angular';
 import { GENDER_NAMES } from '../../models/account.model';
 import { ProfileService } from '../../services/profile';
 import { AccountsAuthService, authMessage } from '../../services/accounts-auth';
+import { SignOutService } from '../../services/sign-out';
 import { AccountIdPipe, formatAccountId } from '../../pipes/account-id.pipe';
 import { ClipboardService } from '../../services/clipboard';
-import { copyOutline } from 'ionicons/icons'
+import { copyOutline } from 'ionicons/icons';
 
 @Component({
   selector: 'app-my-account',
   templateUrl: './my-account.html',
-  styleUrl: '../../styles/accounts.scss',
   standalone: true,
   imports: [IonContent, IonIcon, RouterLink, TitleCasePipe, DatePipe],
 })
 export class MyAccountPage {
-  private router = inject(Router);
+  private session = inject(SignOutService);
   private profileService = inject(ProfileService);
   private clipboard = inject(ClipboardService);
   readonly copyIcon = copyOutline; // the icon data itself, so no registration is needed
@@ -68,15 +68,7 @@ export class MyAccountPage {
     this.loggingOut = true;
     this.logoutError = '';
     try {
-      if (!navigator.onLine) {
-        this.logoutError = "You're offline. Connect to the internet to log out.";
-        return;
-      }
-      await this.auth.logout();
-      await this.router.navigate(['/accounts-login'], { replaceUrl: true });
-      // Merged app: other teams keep the old user's data in memory. Start fresh,
-      // as Team 2's sign-out does.
-      window.location.reload();
+      await this.session.signOut();
     } catch (error) {
       this.logoutError = authMessage(error);
     } finally {
@@ -103,7 +95,7 @@ export class MyAccountPage {
     try {
       await this.auth.deactivateOwnAccount();
       this.showDeactivate.set(false);
-      await this.router.navigate(['/accounts-login'], { replaceUrl: true });
+      await this.session.restartAtLogin();
     } catch (error) {
       this.deactivateError.set(error instanceof Error ? error.message : authMessage(error));
     } finally {

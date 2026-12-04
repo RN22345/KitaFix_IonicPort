@@ -1,0 +1,249 @@
+/* Team 3's screens. Page frame, title card, search box, segments, cards and
+   buttons are the shared .kf-* styles in src/global.scss; colours are --kf-* tokens. */
+.notice {
+  display: block;
+  margin-bottom: 0.8rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--kf-danger) 12%, transparent);
+  color: var(--kf-danger);
+  font-size: 0.82rem;
+}
+
+.center {
+  display: flex;
+  justify-content: center;
+  padding: 24px;
+}
+
+.empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--kf-muted);
+  font-size: 0.86rem;
+}
+
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.off {
+  opacity: 0.6;
+}
+
+.price {
+  color: var(--kf-accent);
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- queue card */
+.customer {
+  margin-top: 4px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.issues,
+.meta {
+  margin: 6px 0 0;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  color: var(--kf-muted);
+}
+
+.details-toggle {
+  margin: 4px 0 0 -6px;
+}
+
+.details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+  margin-top: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--kf-line);
+}
+
+.detail {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+
+  span {
+    color: var(--kf-muted);
+    font-size: 0.78rem;
+  }
+  strong {
+    overflow-wrap: anywhere;
+    font-size: 0.88rem;
+    font-weight: 500;
+  }
+}
+
+.message-details {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.history-heading,
+.history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.history-heading {
+  flex-wrap: wrap;
+}
+
+.history-head {
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.detail-message,
+.history-item {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 12px;
+  border-left: 3px solid var(--kf-accent);
+  border-radius: 6px 14px 14px 6px;
+  background: var(--kf-surface-2);
+
+  > span {
+    color: var(--kf-muted);
+    font-size: 0.78rem;
+  }
+}
+
+.message-content {
+  margin: 3px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+
+.service-log {
+  border-left-color: var(--kf-green);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 12px;
+
+  &.start {
+    justify-content: flex-start;
+  }
+}
+
+/* --------------------------------------------------------- filters and paging */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.8rem 0;
+
+  ion-select {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.tool {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 44px;
+  padding: 0 0.9rem;
+  border: 1px solid var(--kf-line);
+  border-radius: 14px;
+  background: var(--kf-surface);
+  color: var(--kf-text);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &.on {
+    border-color: var(--kf-accent);
+    background: var(--kf-accent-soft);
+    color: var(--kf-accent);
+  }
+}
+
+.tools ion-select,
+.filter-grid ion-select,
+.filter-grid ion-input {
+  --padding-start: 0.8rem;
+  --padding-end: 0.8rem;
+  --border-radius: 14px;
+  --highlight-color-focused: var(--kf-accent);
+  --placeholder-color: var(--kf-muted);
+  border: 1px solid var(--kf-line);
+  border-radius: 14px;
+  background: var(--kf-surface);
+  font-size: 0.82rem;
+}
+
+.tools ion-select {
+  min-height: 44px;
+}
+
+.filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 8px;
+  margin-bottom: 0.8rem;
+
+  ion-input {
+    --padding-top: 0.3rem;
+  }
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 0;
+
+  span {
+    color: var(--kf-muted);
+    font-size: 0.82rem;
+  }
+}
+
+/* --------------------------------------------------------------- admin portal */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+
+  span {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--kf-muted);
+  }
+  b {
+    font-size: 1.6rem;
+    color: var(--kf-accent);
+  }
+}

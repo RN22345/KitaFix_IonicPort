@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, model, output, signal, untracked } from '@angular/core';
 import {
   IonButton,
   IonButtons,
@@ -16,13 +16,21 @@ import {
 } from '@ionic/angular';
 import { BOOKING_CONFIG } from '../../data-access/config';
 import { BookingError, bookingErrorMessage } from '../../models/booking-error';
-import { Repair, formatTime, normalizeTime } from '../../models/repair.model';
+import {
+  Repair,
+  formatBookingDate,
+  formatTime,
+  normalizeTime,
+  slotHasStarted,
+  toLocalIsoDate,
+} from '../../models/repair.model';
 import { RepairsService } from '../../services/repairs.service';
 
 /**
  * Recommended feature: reschedule a pending booking.
- * Only hours that are still free at that location are offered; the database
- * constraint is still the final check (SQLSTATE 23P01 -> friendly message).
+ * Only hours that are still free at that location are offered (not the hour it
+ * already has, nor hours that have started); the database constraint is still
+ * the final check (SQLSTATE 23P01 -> friendly message).
  */
 @Component({
   selector: 'app-reschedule-modal',
@@ -60,13 +68,13 @@ import { RepairsService } from '../../services/repairs.service';
               {{ current.device_brand }} {{ current.device_model }} &middot; {{ current.location }}
             </p>
             <p class="current-slot">
-              Current slot: {{ formatTime(current.booking_time) }} on {{ current.booking_date }}
+              Now: {{ formatBookingDate(current.booking_date) }}, {{ formatTime(current.booking_time) }}
             </p>
           }
 
           <ion-datetime
             presentation="date"
-            [min]="minDate"
+            [min]="minDate()"
             [value]="bookingDate()"
             (ionChange)="onDateChange($event)"
           ></ion-datetime>
@@ -124,18 +132,21 @@ import { RepairsService } from '../../services/repairs.service';
       }
       .current-slot {
         margin: 0 0 1rem;
-        color: var(--ion-color-medium);
+        color: var(--kf-muted);
         font-size: 0.9rem;
       }
       ion-datetime {
-        border-radius: 12px;
+        --background: var(--kf-surface);
+        max-width: none;
         margin-bottom: 1rem;
+        border: 1px solid var(--kf-line);
+        border-radius: 22px;
       }
       .inline-loading {
         display: flex;
         align-items: center;
         gap: 0.5rem;
-        color: var(--ion-color-medium);
+        color: var(--kf-muted);
         font-size: 0.9rem;
         padding-top: 0.25rem;
       }
@@ -157,7 +168,8 @@ export class RescheduleModalComponent {
   private readonly bookingService = inject(RepairsService);
   private readonly config = inject(BOOKING_CONFIG);
 
-  readonly minDate = new Date().toISOString();
+  /** Set each time the sheet opens: the page behind it can stay alive past midnight. */
+  readonly minDate = signal(toLocalIsoDate(new Date()));
   readonly bookingDate = signal('');
   readonly bookingTime = signal('');
   readonly takenSlots = signal<string[]>([]);
@@ -166,21 +178,29 @@ export class RescheduleModalComponent {
   readonly error = signal<string | null>(null);
 
   readonly freeSlots = computed(() => {
+    const date = this.bookingDate();
+    const current = this.repair();
     const taken = this.takenSlots().map((slot) => normalizeTime(slot));
-    return this.config.slotTimes.filter((slot) => !taken.includes(slot));
+    if (current && current.booking_date === date) taken.push(normalizeTime(current.booking_time));
+    return this.config.slotTimes.filter((slot) => !taken.includes(slot) && !slotHasStarted(date, slot));
   });
 
   protected readonly formatTime = formatTime;
+  protected readonly formatBookingDate = formatBookingDate;
 
   constructor() {
     effect(() => {
       const open = this.isOpen();
       const current = this.repair();
       if (open && current) {
-        this.bookingDate.set(current.booking_date);
-        this.bookingTime.set(normalizeTime(current.booking_time));
+        const today = toLocalIsoDate(new Date());
+        this.minDate.set(today);
+        this.bookingDate.set(current.booking_date < today ? today : current.booking_date);
+        this.bookingTime.set('');
         this.error.set(null);
-        void this.loadSlots();
+        // untracked: loadSlots() reads bookingDate(). Tracked, every date the customer
+        // picked ran this effect again and put the old date back.
+        untracked(() => void this.loadSlots());
       }
     });
   }
@@ -210,13 +230,14 @@ export class RescheduleModalComponent {
     }
     this.loadingSlots.set(true);
     try {
-      this.takenSlots.set(
-        await this.bookingService.takenSlots(current.location, date, current.id),
-      );
+      const taken = await this.bookingService.takenSlots(current.location, date, current.id);
+      // Another day was picked meanwhile: that request fills the list.
+      if (this.bookingDate() !== date) return;
+      this.takenSlots.set(taken);
     } catch (error) {
-      this.error.set(bookingErrorMessage(error));
+      if (this.bookingDate() === date) this.error.set(bookingErrorMessage(error));
     } finally {
-      this.loadingSlots.set(false);
+      if (this.bookingDate() === date) this.loadingSlots.set(false);
     }
   }
 
@@ -237,6 +258,7 @@ export class RescheduleModalComponent {
     } catch (error) {
       this.error.set(bookingErrorMessage(error));
       if (error instanceof BookingError && error.code === 'SLOT_TAKEN') {
+        this.bookingTime.set('');
         await this.loadSlots();
       }
     } finally {

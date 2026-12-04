@@ -25,6 +25,11 @@ describe('mapPostgrestError', () => {
     expect(error.message).toContain('database has not been updated');
   });
 
+  it('says there is no connection when the request never reached the server', () => {
+    const offline = { code: '', message: 'TypeError: Failed to fetch', details: '', hint: '' } as unknown as PostgrestError;
+    expect(mapPostgrestError(offline).message).toContain('No connection');
+  });
+
   it('never shows the raw text for known codes', () => {
     for (const code of ['23P01', '23505', '23503', '23514', '42501', 'PGRST116', 'PGRST204', 'KF001']) {
       expect(mapPostgrestError(pgError(code)).message).not.toContain(`raw ${code}`);

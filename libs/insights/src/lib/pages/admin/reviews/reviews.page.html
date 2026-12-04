@@ -1,9 +1,9 @@
-  <div class="wrap">
-    <section class="banner">
-      <span class="eyebrow">Admin</span>
+  <div class="stack">
+    <header class="kf-hero">
+      <p class="kf-hero__eyebrow"><ion-icon name="chatbubbles-outline"></ion-icon> Insights</p>
       <h1>Customer reviews</h1>
-      <p>Read what customers say, reply once, or remove a review.</p>
-    </section>
+      <p class="kf-hero__sub">Read what customers say, reply once, or remove a review.</p>
+    </header>
 
     @if (error()) { <p class="error">{{ error() }}</p> }
 
@@ -12,8 +12,8 @@
       <div class="kpi"><span class="kpi-label">Needs a reply</span><span class="kpi-value warn">{{ needsReply() }}</span></div>
     </div>
 
-    <ion-searchbar class="search" placeholder="Search name, comment, device" [debounce]="150" (ionInput)="onSearch($event)"></ion-searchbar>
-    <ion-segment class="filters" [scrollable]="true" [value]="filter()" (ionChange)="onFilter($event)">
+    <ion-searchbar class="kf-search" placeholder="Search reviews" [debounce]="150" (ionInput)="onSearch($event)"></ion-searchbar>
+    <ion-segment class="kf-segment" [value]="filter()" (ionChange)="onFilter($event)">
       <ion-segment-button value="all"><ion-label>All</ion-label></ion-segment-button>
       <ion-segment-button value="5"><ion-label>5★</ion-label></ion-segment-button>
       <ion-segment-button value="4"><ion-label>4★</ion-label></ion-segment-button>
@@ -28,7 +28,7 @@
           <div class="avatar">{{ initials(r.customerName) }}</div>
           <div class="who">
             <strong>{{ r.customerName }}</strong>
-            <span>{{ r.createdAt.slice(0, 10) }} · {{ r.device }} · {{ r.location }}</span>
+            <span>{{ day(r.createdAt) }} · {{ r.device }} · {{ r.location }}</span>
           </div>
           <span class="rid">{{ r.reviewId }}</span>
         </header>
@@ -39,7 +39,7 @@
         @if (r.replyText) {
           <div class="reply"><strong>Shop reply</strong><p>{{ r.replyText }}</p></div>
         } @else {
-          <ion-textarea class="reply-box" placeholder="Write a reply (one reply only)" [rows]="2" [autoGrow]="true" [counter]="true" [maxlength]="500" [value]="draft(r.id)" (ionInput)="setDraft(r.id, $event)"></ion-textarea>
+          <ion-textarea class="kf-field reply-box" placeholder="Write a reply (one reply only)" [rows]="2" [autoGrow]="true" [counter]="true" [maxlength]="500" [value]="draft(r.id)" (ionInput)="setDraft(r.id, $event)"></ion-textarea>
         }
 
         <div class="actions">
@@ -50,6 +50,6 @@
         </div>
       </article>
     } @empty {
-      <p class="empty">No reviews to show yet.</p>
+      <p class="empty">{{ loading() ? 'Loading…' : allCount() ? 'No reviews match.' : 'No reviews yet.' }}</p>
     }
   </div>

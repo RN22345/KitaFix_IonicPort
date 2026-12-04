@@ -15,6 +15,7 @@ import { bookingErrorMessage } from '../../models/booking-error';
 import {
   Repair,
   formatBookingDate,
+  formatTime,
   isActiveRepair,
   problemSummary,
   shortRepairId,
@@ -73,7 +74,7 @@ export class MyRepairsPage implements OnInit {
 
   readonly tabs: RepairTab[] = [
     { key: 'active', label: 'Active', icon: 'construct-outline' },
-    { key: 'favorites', label: 'Favorites', icon: 'heart-outline' },
+    { key: 'favorites', label: 'Favourites', icon: 'heart-outline' },
     { key: 'done', label: 'Done', icon: 'checkmark-circle-outline' },
     { key: 'cancelled', label: 'Cancelled', icon: 'close-circle-outline' },
     { key: 'all', label: 'All', icon: 'list-outline' },
@@ -138,6 +139,15 @@ export class MyRepairsPage implements OnInit {
 
   ngOnInit(): void {
     void this.booking.ensureLoaded();
+  }
+
+  /** Coming back from the review page: show the stars that were just given. */
+  ionViewWillEnter(): void {
+    void this.booking.refreshMyRatings();
+  }
+
+  ratingOf(repair: Repair | null): number {
+    return repair ? (this.booking.myRatings().get(repair.id) ?? 0) : 0;
   }
 
   pick(filter: RepairFilter): void {
@@ -258,8 +268,12 @@ export class MyRepairsPage implements OnInit {
     this.rescheduleOpen.set(true);
   }
 
-  onRescheduled(): void {
+  onRescheduled(repair: Repair): void {
     this.rescheduleOpen.set(false);
+    void this.showToast(
+      `Moved to ${formatBookingDate(repair.booking_date)}, ${formatTime(repair.booking_time)}.`,
+      'success',
+    );
   }
 
   /** From the details sheet: close it first, then continue with the same flows. */

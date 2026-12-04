@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Repair, problemSummary } from './repair.model';
+import { Repair, problemSummary, slotHasStarted, toLocalIsoDate } from './repair.model';
 
 const repair = (fields: Partial<Repair>) =>
   ({
@@ -30,5 +30,26 @@ describe('problemSummary', () => {
     expect(problemSummary(repair({ issue_description: 'won’t turn on' }))).toBe(
       'won’t turn on',
     );
+  });
+});
+
+describe('toLocalIsoDate', () => {
+  it('gives the local day, also in the hours when UTC is still on the day before', () => {
+    expect(toLocalIsoDate(new Date(2026, 11, 4, 1, 30))).toBe('2026-12-04');
+    expect(toLocalIsoDate(new Date(2026, 0, 9, 23, 59))).toBe('2026-01-09');
+  });
+});
+
+describe('slotHasStarted', () => {
+  const now = new Date(2026, 11, 4, 13, 0);
+
+  it('closes the hours of today that have begun', () => {
+    expect(slotHasStarted('2026-12-04', '11:00', now)).toBe(true);
+    expect(slotHasStarted('2026-12-04', '13:00', now)).toBe(true);
+    expect(slotHasStarted('2026-12-04', '14:00', now)).toBe(false);
+  });
+
+  it('leaves the other days alone', () => {
+    expect(slotHasStarted('2026-12-05', '09:00', now)).toBe(false);
   });
 });

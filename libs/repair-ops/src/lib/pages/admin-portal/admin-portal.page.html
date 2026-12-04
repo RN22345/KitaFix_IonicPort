@@ -1,10 +1,14 @@
-<ion-header>
-  <ion-toolbar color="primary"><ion-title>Admin Portal</ion-title></ion-toolbar>
-</ion-header>
-<ion-content class="ion-padding">
+<!-- REMOVE-CANDIDATE 5 (docs/Removal_Candidates.md): repeats the Overview and the queue. -->
+<ion-content>
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
+
+  <div class="kf-page">
+  <header class="kf-hero">
+    <p class="kf-hero__eyebrow"><ion-icon name="speedometer-outline"></ion-icon> Shop</p>
+    <h1>Admin portal</h1>
+  </header>
 
   <div class="cards">
     <ion-card button (click)="open('all')">
@@ -19,17 +23,17 @@
   </div>
 
   @if (error(); as message) {
-    <ion-note color="danger">{{ message }}</ion-note>
+    <p class="notice" role="alert">{{ message }}</p>
   }
 
   <h3>Latest repairs</h3>
-  @if (loading()) {
+  @if (loading() && latest().length === 0) {
     <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
   } @else {
     @for (repair of latest(); track repair.id) {
       <ion-card>
         <ion-card-content>
-          <div class="row">
+          <div class="head">
             <div>
               <strong>{{ id(repair.id) }}</strong> - {{ repair.customer_name }}<br />
               <ion-note>{{ repair.device_brand }} {{ repair.device_model }} · {{ date(repair.booking_date) }}</ion-note>
@@ -108,8 +112,9 @@
     } @empty {
       <ion-note>No repairs yet.</ion-note>
     }
-    <ion-button class="queue-button" expand="block" (click)="open('all')">
+    <ion-button expand="block" (click)="open('all')">
       Open full Repair Queue
     </ion-button>
   }
+  </div>
 </ion-content>

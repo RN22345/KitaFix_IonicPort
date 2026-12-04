@@ -15,6 +15,7 @@ import { RepairsRepository } from '../data-access/repositories/repairs.repositor
 import { ServicesGateway } from '../data-access/gateways/services.gateway';
 import { TechniciansGateway } from '../data-access/gateways/technicians.gateway';
 import { ReviewsGateway } from '../data-access/gateways/reviews.gateway';
+import { CHOICE_UNAVAILABLE_MESSAGE } from '../data-access/postgrest-errors';
 import { CurrentUserService } from '../data-access/session/current-user.service';
 import { RepairsRealtimeService } from './repairs-realtime.service';
 
@@ -45,6 +46,8 @@ export class RepairsService {
   readonly myRepairs = signal<Repair[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
+  /** Stars this customer gave, by repair id (Team 4's public.reviews). */
+  readonly myRatings = signal<ReadonlyMap<string, number>>(new Map());
   readonly technicianOptions = signal<TechnicianOption[]>([]);
   readonly serviceOptions = signal<ServiceOption[]>([]);
   /** Text typed in the Repairs search box (kept while switching tabs). */
@@ -92,7 +95,7 @@ export class RepairsService {
     this.error.set(null);
     try {
       const user = await this.currentUserService.load();
-      await Promise.all([this.refreshMyRepairs(), this.loadPickers()]);
+      await Promise.all([this.refreshMyRepairs(), this.loadPickers(), this.refreshMyRatings()]);
       this.realtime.watchCustomer(
         user.id,
         (repair) => this.applyRealtimeRepair(repair),
@@ -121,15 +124,30 @@ export class RepairsService {
     }
   }
 
-  private async loadPickers(): Promise<void> {
+  /**
+   * The shop menu and technicians as they are now (the admin can switch either
+   * off at any time). Throws when the menu cannot load: nothing can be booked without it.
+   */
+  async loadPickers(): Promise<void> {
     const [services, technicians, ratings] = await Promise.all([
       this.servicesGateway.listActive(),
-      this.techniciansGateway.listActive(),
-      // Ratings are a nice-to-have: if they fail, the picker still works.
+      // The technician is optional and ratings are a nice-to-have: the form works without them.
+      this.techniciansGateway.listActive().catch(() => [] as TechnicianOption[]),
       this.reviewsGateway.technicianRatings().catch(() => new Map<string, { rating: number; review_count: number }>()),
     ]);
     this.serviceOptions.set(services);
     this.technicianOptions.set(technicians.map((technician) => ({ ...technician, ...ratings.get(technician.id) })));
+  }
+
+  /** Call when coming back to Repairs: the review page belongs to another module. */
+  async refreshMyRatings(): Promise<void> {
+    const user = this.currentUserService.user();
+    if (!user) return;
+    try {
+      this.myRatings.set(await this.reviewsGateway.myRatings(user.id));
+    } catch {
+      // Nice-to-have: the cards just keep their "Rate this repair" hint.
+    }
   }
 
   /** Newest reviews from all customers, anonymous (Home). Empty on any error. */
@@ -145,6 +163,14 @@ export class RepairsService {
     const user = this.currentUserService.user();
     if (!user) {
       throw new BookingError('NOT_ALLOWED', 'You must be signed in before booking a repair.');
+    }
+    // The form may have been open for a while: check the choices against the shop's current lists.
+    await this.loadPickers();
+    const serviceGone = !this.serviceOptions().some((item) => item.id === draft.service_id);
+    const technicianGone =
+      !!draft.technician_id && !this.technicianOptions().some((item) => item.id === draft.technician_id);
+    if (serviceGone || technicianGone) {
+      throw new BookingError('INVALID_INPUT', CHOICE_UNAVAILABLE_MESSAGE);
     }
     const created = await this.repository.create(draft, user.id);
     // The realtime INSERT can arrive before this call returns: never add the row twice.

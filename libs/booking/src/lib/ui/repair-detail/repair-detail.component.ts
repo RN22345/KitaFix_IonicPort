@@ -12,7 +12,7 @@ import {
   shortRepairId,
   statusMeta,
 } from '../../models/repair.model';
-import { estimatePriceForRepair, formatCurrency } from '../../pricing/price-estimate';
+import { estimatePriceForRepair, formatCurrency, pricedService } from '../../pricing/price-estimate';
 import { RepairExtrasService } from '../../services/repair-extras.service';
 import { RepairsService } from '../../services/repairs.service';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
@@ -86,9 +86,13 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
               @if (r.status === 'completed') {
                 <section class="card">
                   <h3>Your review</h3>
-                  <p class="hint">Tell us how this repair went. You can edit or delete it within 1 hour.</p>
+                  @if (rating() > 0) {
+                    <p class="hint"><ion-icon name="star"></ion-icon> You gave this repair {{ rating() }} out of 5 stars.</p>
+                  } @else {
+                    <p class="hint">Tell us how this repair went. You can edit or delete it within 1 hour.</p>
+                  }
                   <button type="button" class="submit" (click)="openReview(r)">
-                    <ion-icon name="star-outline"></ion-icon> Leave a review
+                    <ion-icon name="star-outline"></ion-icon> {{ rating() > 0 ? 'See your review' : 'Leave a review' }}
                   </button>
                 </section>
               } @else if (r.status !== 'cancelled') {
@@ -466,7 +470,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
         padding: 0.8rem;
         border: 0;
         border-radius: 16px;
-        background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+        background: var(--kf-gradient);
         color: var(--kf-on-hero);
         font: 700 0.9rem var(--kf-font);
         cursor: pointer;
@@ -497,7 +501,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
         width: 48px;
         height: 48px;
         border-radius: 16px;
-        background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+        background: var(--kf-gradient);
         color: var(--kf-on-hero);
         font-size: 1.2rem;
         font-weight: 700;
@@ -667,7 +671,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
         padding: 0.95rem;
         border: 0;
         border-radius: 18px;
-        background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+        background: var(--kf-gradient);
         color: var(--kf-on-hero);
         font: 700 1rem var(--kf-font);
         cursor: pointer;
@@ -723,6 +727,8 @@ export class RepairDetailComponent {
   readonly repair = input<Repair | null>(null);
   /** Empty = "Book again" is allowed; otherwise the reason it is not. */
   readonly bookAgainBlock = input('');
+  /** Stars the customer gave this repair (0 = not reviewed yet). */
+  readonly rating = input(0);
   readonly isOpen = model(false);
 
   readonly bookAgain = output<Repair>();
@@ -747,7 +753,7 @@ export class RepairDetailComponent {
 
   readonly service = computed(() => {
     const r = this.repair();
-    return r ? (this.booking.serviceOptions().find((item) => item.id === r.service_id) ?? null) : null;
+    return r ? pricedService(r, this.currentService(r)) : null;
   });
   readonly technician = computed(() => {
     const r = this.repair();
@@ -757,7 +763,7 @@ export class RepairDetailComponent {
   });
   readonly estimate = computed(() => {
     const r = this.repair();
-    return r ? estimatePriceForRepair(r, this.service()) : { base: 0, issueFees: 0, total: 0 };
+    return r ? estimatePriceForRepair(r, this.currentService(r)) : { base: 0, issueFees: 0, total: 0 };
   });
 
   readonly fav = computed(() => {
@@ -780,6 +786,10 @@ export class RepairDetailComponent {
   readonly canCancel = computed(() => (this.repair() ? canCustomerCancel(this.repair()!) : false));
   readonly canReschedule = computed(() => (this.repair() ? canCustomerReschedule(this.repair()!) : false));
 
+  private currentService(repair: Repair) {
+    return this.booking.serviceOptions().find((item) => item.id === repair.service_id);
+  }
+
   money(amount: number): string {
     return formatCurrency(amount, this.config.currency);
   }
@@ -789,10 +799,10 @@ export class RepairDetailComponent {
     if (r) this.extras.toggleFavorite(r.id);
   }
 
-  /** Opens Team 4's review page (/tabs/leave-review/:repairId). */
+  /** Opens Team 4's review page (/tabs/my-repairs/review/:repairId). */
   openReview(r: Repair): void {
     this.isOpen.set(false);
-    void this.router.navigate(['/tabs/leave-review', r.id]);
+    void this.router.navigate(['/tabs/my-repairs/review', r.id]);
   }
 
   onBookAgain(): void {

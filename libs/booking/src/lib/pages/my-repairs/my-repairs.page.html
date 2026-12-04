@@ -123,6 +123,7 @@
           [style.--i]="i"
           [repair]="repair"
           [showActions]="true"
+          [rating]="ratingOf(repair)"
           [bookAgainBlock]="blockReason(repair)"
           (open)="openDetail($event)"
           (cancel)="confirmCancel($event)"
@@ -138,6 +139,7 @@
   [(isOpen)]="detailOpen"
   [repair]="liveDetail()"
   [bookAgainBlock]="detailBlock()"
+  [rating]="ratingOf(liveDetail())"
   (bookAgain)="bookAgain($event)"
   (cancel)="cancelFromDetail($event)"
   (reschedule)="rescheduleFromDetail($event)"
@@ -146,5 +148,5 @@
 <app-reschedule-modal
   [(isOpen)]="rescheduleOpen"
   [repair]="selectedRepair()"
-  (done)="onRescheduled()"
+  (done)="onRescheduled($event)"
 ></app-reschedule-modal>

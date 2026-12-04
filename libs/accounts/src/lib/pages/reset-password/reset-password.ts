@@ -24,7 +24,6 @@ import {
   selector: 'app-reset-password',
   standalone: true,
   templateUrl: './reset-password.page.html',
-  styleUrl: './reset-password.page.scss',
   imports: [
     IonContent,
     IonIcon,

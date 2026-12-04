@@ -30,7 +30,7 @@ function toLocalInput(date: Date): string {
   ],
   template: `
     <ion-header>
-      <ion-toolbar color="primary">
+      <ion-toolbar>
         <ion-title>Log service action</ion-title>
         <ion-buttons slot="end">
           <ion-button (click)="close()" [disabled]="saving()">Cancel</ion-button>
@@ -44,6 +44,7 @@ function toLocalInput(date: Date): string {
       </p>
 
       <ion-select
+        class="kf-field"
         label="Action performed"
         labelPlacement="stacked"
         interface="popover"
@@ -56,24 +57,27 @@ function toLocalInput(date: Date): string {
       </ion-select>
 
       <ion-input
+        class="kf-field"
         label="Where"
         labelPlacement="stacked"
         placeholder="Branch, bench or area where the work was done"
         maxlength="200"
         [value]="location()"
-        (ionInput)="location.set(read($event))"
+        (ionInput)="location.set(read($event)); error.set(null)"
       ></ion-input>
 
       <ion-input
+        class="kf-field"
         type="datetime-local"
         label="When"
         labelPlacement="stacked"
         [max]="maxWhen"
         [value]="performedAt()"
-        (ionInput)="performedAt.set(read($event))"
+        (ionInput)="performedAt.set(read($event)); error.set(null)"
       ></ion-input>
 
       <ion-textarea
+        class="kf-field"
         label="Details"
         labelPlacement="stacked"
         placeholder="What was inspected, replaced, repaired or tested, and the result"
@@ -81,7 +85,7 @@ function toLocalInput(date: Date): string {
         maxlength="5000"
         [counter]="true"
         [value]="details()"
-        (ionInput)="details.set(read($event))"
+        (ionInput)="details.set(read($event)); error.set(null)"
       ></ion-textarea>
 
       @if (error(); as message) {
@@ -99,7 +103,10 @@ function toLocalInput(date: Date): string {
   `,
   styles: [
     `
-      ion-select, ion-input, ion-textarea { margin-bottom: 14px; }
+      :host { font-family: var(--kf-font); color: var(--kf-text); }
+      ion-title { font-size: 1rem; font-weight: 700; }
+      .kf-field { margin-bottom: 14px; }
+      ion-button[expand='block'] { --border-radius: 16px; min-height: 48px; }
       .summary { margin: 0 0 16px; line-height: 1.5; }
       .error { display: block; margin-bottom: 12px; }
     `,
@@ -109,7 +116,7 @@ export class ServiceLogModalComponent implements OnInit {
   /** Set by ModalController (componentProps). */
   @Input({ required: true }) repair!: QueueRepair;
 
-  private readonly modal = inject(ModalController);
+  private readonly modals = inject(ModalController);
   private readonly ops = inject(RepairOpsService);
 
   readonly actions = SERVICE_LOG_ACTIONS;
@@ -144,7 +151,7 @@ export class ServiceLogModalComponent implements OnInit {
   }
 
   close(): void {
-    void this.modal.dismiss(null, 'cancel');
+    void this.modals.dismiss(null, 'cancel');
   }
 
   async save(): Promise<void> {
@@ -169,7 +176,7 @@ export class ServiceLogModalComponent implements OnInit {
     this.error.set(null);
     try {
       const created = await this.ops.addServiceLog(this.repair, draft);
-      await this.modal.dismiss(created, 'saved');
+      await this.modals.dismiss(created, 'saved');
     } catch (error) {
       this.error.set(repairOpsErrorMessage(error));
     } finally {

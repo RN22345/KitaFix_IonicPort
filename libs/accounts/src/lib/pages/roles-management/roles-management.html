@@ -1,5 +1,5 @@
-<ion-content [fullscreen]="true" class="acc-content acc-content--soft">
-  <!-- Blue header -->
+<ion-content [fullscreen]="true" class="acc-content">
+  <!-- Title card -->
   <header class="acc-header">
     <div class="acc-header__inner">
       <h1>Roles</h1>
@@ -9,6 +9,11 @@
 
   <!-- One card per role -->
   <main class="acc-body">
+    <nav class="acc-switch" aria-label="Accounts and roles">
+      <a routerLink="/admin/accounts"><ion-icon name="people-outline"></ion-icon> Accounts</a>
+      <a routerLink="/admin/accounts/roles" class="is-active" aria-current="page"><ion-icon name="shield-checkmark-outline"></ion-icon> Roles</a>
+    </nav>
+
     @for (role of roles; track role.key) {
       <div class="acc-card acc-card--padded acc-role-card">
         <div class="acc-role-card__head">
@@ -24,20 +29,4 @@
       </div>
     }
   </main>
-
-  <!-- Bottom tabs -->
-  <nav slot="fixed" class="acc-tabbar">
-    <a class="acc-tab" routerLink="/accounts-list">
-      <ion-icon name="people-outline"></ion-icon>
-      <span>Accounts</span>
-    </a>
-    <a class="acc-tab is-active" routerLink="/accounts-roles">
-      <ion-icon name="shield-checkmark-outline"></ion-icon>
-      <span>Roles</span>
-    </a>
-    <a class="acc-tab" routerLink="/accounts-my-account">
-      <ion-icon name="person-outline"></ion-icon>
-      <span>My Account</span>
-    </a>
-  </nav>
 </ion-content>

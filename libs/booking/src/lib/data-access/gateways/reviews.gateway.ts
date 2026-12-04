@@ -13,6 +13,8 @@ export abstract class ReviewsGateway {
   abstract recent(limit: number): Promise<PublicReview[]>;
   /** technician id -> { rating, review_count } */
   abstract technicianRatings(): Promise<Map<string, { rating: number; review_count: number }>>;
+  /** repair id -> the stars this customer gave it */
+  abstract myRatings(customerId: string): Promise<Map<string, number>>;
 }
 
 @Injectable()
@@ -27,6 +29,10 @@ export class MockReviewsGateway extends ReviewsGateway {
       ['b1000000-0000-4000-8000-000000000001', { rating: 4.8, review_count: 12 }],
       ['b1000000-0000-4000-8000-000000000002', { rating: 4.5, review_count: 7 }],
     ]);
+  }
+
+  async myRatings(): Promise<Map<string, number>> {
+    return new Map();
   }
 }
 
@@ -47,5 +53,12 @@ export class SupabaseReviewsGateway extends ReviewsGateway {
     if (error) throw mapPostgrestError(error);
     const rows = (data ?? []) as { technician_id: string; review_count: number; average_rating: number | string }[];
     return new Map(rows.map((row) => [row.technician_id, { rating: Number(row.average_rating), review_count: row.review_count }]));
+  }
+
+  async myRatings(customerId: string): Promise<Map<string, number>> {
+    const db = getSupabaseClient(this.config.supabaseUrl, this.config.supabaseAnonKey);
+    const { data, error } = await db.from('reviews').select('repair_id, rating').eq('customer_id', customerId);
+    if (error) throw mapPostgrestError(error);
+    return new Map((data ?? []).map((row) => [row.repair_id, row.rating]));
   }
 }

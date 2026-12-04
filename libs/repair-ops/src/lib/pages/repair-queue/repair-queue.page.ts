@@ -1,11 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
-  AlertController, IonButton, IonCard, IonCardContent, IonContent, IonHeader, IonInput,
+  AlertController, IonButton, IonCard, IonCardContent, IonContent, IonIcon, IonInput, IonLabel,
   IonNote, IonRefresher, IonRefresherContent, IonSearchbar, IonSegment, IonSegmentButton,
-  IonSelect, IonSelectOption, IonSpinner, IonTitle, IonToolbar, ModalController, ToastController,
+  IonSelect, IonSelectOption, IonSpinner, ModalController, ToastController,
 } from '@ionic/angular';
 import {
-  StatusBadgeComponent, formatBookingDate, formatTime, issueLabels, shortRepairId, statusMeta,
+  StatusBadgeComponent, formatBookingDate, formatTime, issueLabels, problemSummary, shortRepairId, statusMeta,
+  toLocalIsoDate,
 } from '@kitafix/booking';
 import { RepairStatus } from '@kitafix/shared-types';
 import { repairOpsErrorMessage } from '../../models/repair-ops-error';
@@ -23,20 +24,21 @@ const PAGE_SIZE = 10;
   selector: 'app-repair-queue',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IonButton, IonCard, IonCardContent, IonContent, IonHeader, IonInput, IonNote, IonRefresher,
+    IonButton, IonCard, IonCardContent, IonContent, IonIcon, IonInput, IonLabel, IonNote, IonRefresher,
     IonRefresherContent, IonSearchbar, IonSegment, IonSegmentButton, IonSelect, IonSelectOption,
-    IonSpinner, IonTitle, IonToolbar, StatusBadgeComponent,
+    IonSpinner, StatusBadgeComponent,
   ],
   templateUrl: './repair-queue.page.html',
-  styleUrl: './repair-queue.page.scss',
+  styleUrl: '../repair-ops.shared.scss',
 })
-export class RepairQueuePage implements OnInit {
+export class RepairQueuePage {
   private readonly ops = inject(RepairOpsService);
   private readonly alerts = inject(AlertController);
   private readonly toasts = inject(ToastController);
   private readonly modals = inject(ModalController);
 
   readonly repairs = this.ops.repairs;
+  readonly counts = this.ops.counts;
   readonly filter = this.ops.filter;
   readonly loading = this.ops.loading;
   readonly error = this.ops.error;
@@ -59,8 +61,6 @@ export class RepairQueuePage implements OnInit {
   readonly repairTo = signal('');
   readonly sortKey = signal<QueueSortKey>('booking_date');
   readonly sortAscending = signal(true);
-  readonly categoryMenuOpen = signal(false);
-  readonly directionMenuOpen = signal(false);
   readonly filterPanelOpen = signal(false);
   readonly page = signal(1);
   readonly pageSize = PAGE_SIZE;
@@ -124,8 +124,7 @@ export class RepairQueuePage implements OnInit {
   });
 
   issues(repair: QueueRepair): string {
-    const summary = repair.issue_description?.trim();
-    return summary || issueLabels(repair).join(', ') || '-';
+    return problemSummary(repair) || '-';
   }
 
   confirmed = isConfirmed;
@@ -175,35 +174,19 @@ export class RepairQueuePage implements OnInit {
 
   readonly sortCategories: readonly { value: QueueSortKey; label: string }[] = [
     { value: 'id', label: 'Repair ID' },
-    { value: 'customer_name', label: 'Customer Name' },
+    { value: 'customer_name', label: 'Customer' },
     { value: 'status', label: 'Status' },
-    { value: 'booking_date', label: 'Scheduled Date' },
+    { value: 'booking_date', label: 'Scheduled date' },
     { value: 'technician_name', label: 'Technician' },
   ];
 
-  sortCategoryLabel(): string {
-    return this.sortCategories.find((item) => item.value === this.sortKey())?.label ?? 'Scheduled Date';
-  }
-
-  toggleCategoryMenu(): void {
-    this.directionMenuOpen.set(false);
-    this.categoryMenuOpen.update((open) => !open);
-  }
-
-  toggleDirectionMenu(): void {
-    this.categoryMenuOpen.set(false);
-    this.directionMenuOpen.update((open) => !open);
-  }
-
-  selectSortKey(key: QueueSortKey): void {
-    this.sortKey.set(key);
-    this.categoryMenuOpen.set(false);
+  setSortKey(event: Event): void {
+    this.sortKey.set(this.value(event) as QueueSortKey);
     this.page.set(1);
   }
 
-  selectSortAscending(ascending: boolean): void {
-    this.sortAscending.set(ascending);
-    this.directionMenuOpen.set(false);
+  toggleSortDirection(): void {
+    this.sortAscending.update((ascending) => !ascending);
     this.page.set(1);
   }
 
@@ -254,8 +237,8 @@ export class RepairQueuePage implements OnInit {
       }`;
     }
     if (item.event_type === 'schedule') {
-      return `Schedule: ${item.previous_booking_date}, ${formatTime(item.previous_booking_time ?? '')} → ${
-        item.new_booking_date
+      return `Schedule: ${formatBookingDate(item.previous_booking_date ?? '')}, ${formatTime(item.previous_booking_time ?? '')} → ${
+        formatBookingDate(item.new_booking_date ?? '')
       }, ${formatTime(item.new_booking_time ?? '')}`;
     }
     return 'Repair note';
@@ -263,18 +246,20 @@ export class RepairQueuePage implements OnInit {
 
   dateTime(value: string): string {
     const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString();
+    return Number.isNaN(parsed.getTime())
+      ? value
+      : parsed.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
   }
 
   private localDate(value: string | null): string {
     if (!value) return '';
     const parsed = new Date(value);
-    if (Number.isNaN(parsed.getTime())) return '';
-    return `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, '0')}-${String(parsed.getDate()).padStart(2, '0')}`;
+    return Number.isNaN(parsed.getTime()) ? '' : toLocalIsoDate(parsed);
   }
 
-  ngOnInit(): void {
-    void this.ops.ensureLoaded();
+  /** Ionic keeps this page alive between visits, so the list is read again on every visit. */
+  ionViewWillEnter(): void {
+    void this.ops.refresh();
   }
 
   async refresh(event: Event): Promise<void> {
@@ -374,14 +359,15 @@ export class RepairQueuePage implements OnInit {
   }
 
   async reschedule(repair: QueueRepair): Promise<void> {
+    const today = toLocalIsoDate(new Date());
     const dateAlert = await this.alerts.create({
       header: `Reschedule ${shortRepairId(repair.id)}`,
       message: 'Choose a new date. Only available shop times will be offered.',
       inputs: [{
         name: 'date',
         type: 'date',
-        min: new Date().toISOString().slice(0, 10),
-        value: repair.booking_date,
+        min: today,
+        value: repair.booking_date < today ? today : repair.booking_date,
       }],
       buttons: [{ text: 'Cancel', role: 'cancel' }, { text: 'Choose time', role: 'confirm' }],
     });
@@ -389,6 +375,8 @@ export class RepairQueuePage implements OnInit {
     const { role: dateRole, data: dateData } = await dateAlert.onDidDismiss();
     const bookingDate = String(dateData?.values?.date ?? '');
     if (dateRole !== 'confirm' || !bookingDate) return;
+    // The date box only suggests the minimum: a typed date can still be in the past.
+    if (bookingDate < today) return this.say('Choose today or a later date.', true);
 
     let slots: string[];
     try {
@@ -413,7 +401,7 @@ export class RepairQueuePage implements OnInit {
     if (timeRole !== 'confirm' || !bookingTime) return;
     const rescheduled = await this.run(
       () => this.ops.reschedule(repair, bookingDate, bookingTime),
-      `Repair rescheduled to ${bookingDate}, ${formatTime(bookingTime)}`,
+      `Repair rescheduled to ${formatBookingDate(bookingDate)}, ${formatTime(bookingTime)}`,
     );
     if (rescheduled) await this.loadHistory(repair.id);
   }
@@ -424,6 +412,7 @@ export class RepairQueuePage implements OnInit {
     const modal = await this.modals.create({
       component: ServiceLogModalComponent,
       componentProps: { repair },
+      cssClass: 'kf-detail',
     });
     await modal.present();
     const { role } = await modal.onDidDismiss();
@@ -484,7 +473,7 @@ export class RepairQueuePage implements OnInit {
       message,
       duration: 2500,
       color: isError ? 'danger' : 'success',
-      position: 'bottom',
+      position: 'top',
     });
     await toast.present();
   }

@@ -1,12 +1,17 @@
+import { Location } from '@angular/common';
 import {
   ApplicationConfig,
+  inject,
   provideZoneChangeDetection,
 } from '@angular/core';
 
 import {
+  NavigationError,
   RouteReuseStrategy,
+  Router,
   provideRouter,
   withComponentInputBinding,
+  withNavigationErrorHandler,
 } from '@angular/router';
 
 import {
@@ -19,10 +24,28 @@ import {
   provideBooking,
 } from '@kitafix/booking';
 
-import { ACCOUNTS_AUTH_CLIENT } from '@kitafix/accounts';
+import { ACCOUNTS_AUTH_CLIENT, NetworkService } from '@kitafix/accounts';
 import { provideRepairOps } from '@kitafix/repair-ops';
 import { environment } from '../environments/environment';
 import { routes } from './app.routes';
+
+/**
+ * Every page is its own file, loaded when it is first opened. On the web that can
+ * fail, and then a tap on a tab did nothing.
+ */
+function pageFileFailed(failure: NavigationError): void {
+  // Chrome, Firefox and Safari each word it differently.
+  if (!/dynamically imported module|importing a module script/i.test(String(failure.error))) return;
+  if (!navigator.onLine) {
+    void inject(NetworkService).goOffline();
+    return;
+  }
+  // Online: a new version was deployed and the old files are gone, so load the new one.
+  // Never on the first page of a visit, or a broken server would reload forever.
+  if (inject(Router).navigated) {
+    window.location.assign(inject(Location).prepareExternalUrl(failure.url));
+  }
+}
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -39,7 +62,8 @@ export const appConfig: ApplicationConfig = {
 
     provideRouter(
       routes,
-      withComponentInputBinding()
+      withComponentInputBinding(),
+      withNavigationErrorHandler(pageFileFailed)
     ),
 
     {

@@ -26,6 +26,12 @@ button {
 }
 
 /* ---------- Header: step title + progress line ---------- */
+ion-header {
+  // Same column as the form below.
+  max-width: 672px;
+  margin: 0 auto;
+}
+
 ion-header ion-toolbar {
   --background: transparent;
   --color: var(--kf-text);
@@ -43,7 +49,7 @@ ion-title {
 }
 
 .left-pill {
-  margin-right: 0.75rem;
+  margin-right: 1rem;
   padding: 0.2rem 0.7rem;
   border-radius: 999px;
   background: var(--kf-accent-soft);
@@ -82,7 +88,7 @@ ion-title {
   margin-top: 0.6rem;
   padding: 1.5rem 1.3rem 1.2rem;
   border-radius: 32px;
-  background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+  background: var(--kf-hero-bg);
   color: var(--kf-on-hero);
   box-shadow: var(--kf-shadow-lift);
   animation: kf-rise var(--kf-slow) var(--kf-ease) both;
@@ -212,7 +218,7 @@ ion-title {
     cursor: default;
   }
   .current & {
-    background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+    background: var(--kf-gradient);
     color: var(--kf-on-hero);
     animation: kf-pop var(--kf-slow) var(--kf-ease);
   }
@@ -351,9 +357,10 @@ ion-title {
 }
 
 /* ---------- Inputs ---------- */
-ion-input,
-ion-select,
-ion-textarea {
+/* .step-body: without it Ionic's .input-fill-outline rule wins and the boxes stay square. */
+.step-body ion-input,
+.step-body ion-select,
+.step-body ion-textarea {
   --background: var(--kf-surface);
   --border-radius: 16px;
   --border-color: var(--kf-line);
@@ -653,7 +660,7 @@ ion-datetime {
       color var(--kf-fast);
 
     &.selected {
-      background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+      background: var(--kf-gradient);
       color: var(--kf-on-hero);
     }
     &:focus-visible {
@@ -741,7 +748,7 @@ ion-datetime {
     background: var(--kf-accent-soft);
   }
   &.selected {
-    background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+    background: var(--kf-gradient);
     color: var(--kf-on-hero);
     box-shadow: 0 8px 16px -8px var(--kf-accent);
     animation: kf-pop var(--kf-slow) var(--kf-ease);
@@ -883,7 +890,57 @@ ion-datetime {
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
+  color: var(--kf-green);
+}
+
+/* ---------- Load error ---------- */
+
+.load-error {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--kf-danger);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--kf-danger) 10%, var(--kf-surface));
+  font-size: 0.84rem;
+
+  ion-icon {
+    flex: none;
+    font-size: 1.3rem;
+    color: var(--kf-danger);
+  }
+  p {
+    flex: 1;
+    margin: 0;
+  }
+  button {
+    flex: none;
+    padding: 0.45rem 0.8rem;
+    border: 1px solid var(--kf-danger);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--kf-danger);
+    font: 600 0.8rem var(--kf-font);
+  }
+}
+
+/* "Use it anyway" inside the not-in-our-list errors */
+.use-typed {
+  display: block;
+  max-width: 100%;
+  margin-top: 0.45rem;
+  padding: 0.5rem 0.9rem;
+  overflow: hidden;
+  border: 1px solid var(--kf-accent);
+  border-radius: 999px;
+  background: var(--kf-accent-soft);
   color: var(--kf-accent);
+  font: 600 0.8rem var(--kf-font);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 /* ---------- Footer ---------- */
@@ -894,7 +951,7 @@ ion-datetime {
   margin-top: 1.6rem;
 }
 .primary-action {
-  --background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+  --background: var(--kf-gradient);
   --color: var(--kf-on-hero);
   --box-shadow: 0 14px 28px -10px var(--kf-accent);
   flex: 1;
@@ -904,10 +961,6 @@ ion-datetime {
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
-
-  .inner-button {
-
-  }
 }
 .back-action {
   --background: var(--kf-surface);

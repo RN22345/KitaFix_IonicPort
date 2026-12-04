@@ -1,4 +1,4 @@
-<ion-content [fullscreen]="true" class="acc-content acc-content--soft">
+<ion-content [fullscreen]="true" class="acc-content">
 
   <ion-refresher slot="fixed" (ionRefresh)="handleRefresh($event)">
     <ion-refresher-content
@@ -9,7 +9,7 @@
     ></ion-refresher-content>
   </ion-refresher>
 
-  <!-- Blue header with the search box -->
+  <!-- Title card with the search box -->
   <header class="acc-header">
     <div class="acc-header__inner">
       <h1>Accounts</h1>
@@ -22,6 +22,11 @@
   </header>
 
   <main class="acc-body">
+    <nav class="acc-switch" aria-label="Accounts and roles">
+      <a routerLink="/admin/accounts" class="is-active" aria-current="page"><ion-icon name="people-outline"></ion-icon> Accounts</a>
+      <a routerLink="/admin/accounts/roles"><ion-icon name="shield-checkmark-outline"></ion-icon> Roles</a>
+    </nav>
+
     <!-- Filters -->
     <div class="acc-filters">
       <button type="button" class="acc-filter" [class.is-active]="statusFilter === 'all'" (click)="setStatus('all')">All</button>
@@ -55,7 +60,7 @@
     <!-- The accounts -->
     <div class="acc-list">
       @for (account of visibleAccounts; track account.id) {
-        <a class="acc-list-item" [routerLink]="['/accounts-profile', account.id]">
+        <a class="acc-list-item" [routerLink]="['/admin/accounts/profile', account.id]">
           <span class="acc-avatar-sm" [style.background]="accountsService.getAvatarColor(account)">
             <!-- The profile picture (if the account has one). It stays hidden until it loads. -->
             @if (pictureState[account.id] !== 'failed') {
@@ -110,20 +115,4 @@
       </nav>
     }
   </main>
-
-  <!-- Bottom tabs -->
-  <nav slot="fixed" class="acc-tabbar">
-    <a class="acc-tab is-active" routerLink="/accounts-list">
-      <ion-icon name="people-outline"></ion-icon>
-      <span>Accounts</span>
-    </a>
-    <a class="acc-tab" routerLink="/accounts-roles">
-      <ion-icon name="shield-checkmark-outline"></ion-icon>
-      <span>Roles</span>
-    </a>
-    <a class="acc-tab" routerLink="/accounts-my-account">
-      <ion-icon name="person-outline"></ion-icon>
-      <span>My Account</span>
-    </a>
-  </nav>
 </ion-content>

@@ -182,3 +182,16 @@ export function timeToMinutes(time: string): number {
 export function normalizeTime(time: string): string {
   return time.slice(0, 5);
 }
+
+/** Local calendar date as YYYY-MM-DD (toISOString() gives the UTC date, which is yesterday before 8 AM here). */
+export function toLocalIsoDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/** Today's hours that have already started cannot be booked. */
+export function slotHasStarted(date: string, slot: string, now: Date = new Date()): boolean {
+  return date === toLocalIsoDate(now) && timeToMinutes(slot) <= now.getHours() * 60 + now.getMinutes();
+}

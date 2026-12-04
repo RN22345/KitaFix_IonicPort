@@ -17,7 +17,7 @@ function setup({ invalid = false, active = true, missing = false, role = "custom
     auth: {
       onAuthStateChange() {},
       async signUp(input) {
-        assert.deepEqual(Object.keys(input.options.data).sort(), ['birthday', 'contact_no', 'first_name', 'full_name', 'gender', 'last_name']);
+        assert.deepEqual(Object.keys(input.options.data).sort(), ['address', 'birthday', 'contact_no', 'first_name', 'full_name', 'gender', 'last_name']);
         assert.equal(input.email, 'test@example.com');
         assert.equal(input.options.data.first_name, 'Actual');
         calls.push('signup');
@@ -46,7 +46,7 @@ function setup({ invalid = false, active = true, missing = false, role = "custom
     './login-timing': { async timeLoginStage(stage, operation) { stages.push(stage); return await operation(); } },
   };
   const exports = {};
-  vm.runInNewContext(compiled, { exports, require: name => modules[name] });
+  vm.runInNewContext(compiled, { exports, navigator: { onLine: true }, require: name => modules[name] });
   authForGuard = new exports.AccountsAuthService();
   return { auth: authForGuard, calls, stages, exports, profile };
 }
@@ -124,35 +124,42 @@ test('saved destinations enforce one role and preserve the password recovery gua
   const routeSource = fs.readFileSync(`${__dirname}/../../../../../src/app/app.routes.ts`, 'utf8');
   const routeExports = {};
   const recoveryGuard = () => {};
+  const loggedInRedirect = () => {};
+  const accountRoutes = [{ path: 'account' }, { path: 'account/edit' }, { path: 'account/password' }];
   vm.runInNewContext(ts.transpileModule(routeSource, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText, {
     exports: routeExports,
     require: name => {
-      // Customers open the account pages inside the customer tabs (src/app/customer-account.guard.ts).
-      if (name === './customer-account.guard') return { customerGoesToTab: path => ({ tab: path }) };
+      // Every role opens the account pages inside its own tabs (src/app/shell/shell-routes.ts).
+      if (name === './shell/shell-routes') return { ACCOUNT_ROUTES: accountRoutes,
+        adminUsesAdminShell: 'admin-shell', toOwnShell: page => ({ shell: page }) };
       assert.equal(name, '@kitafix/accounts');
-      return { accountsRecoveryGuard: recoveryGuard, accountsRoleGuard: allowed => [...allowed] };
+      return { accountsRecoveryGuard: recoveryGuard, accountsLoggedInRedirect: loggedInRedirect,
+        accountsRoleGuard: allowed => [...allowed] };
     },
   });
-  for (const [path, role] of [
-    ['accounts-list', 'admin'], ['accounts-profile/:id', 'admin'],
-    ['accounts-roles', 'admin'],
-  ]) {
-    const route = routeExports.routes.find(route => route.path === path);
-    assert.ok(route?.loadComponent, `Missing destination: ${path}`);
-    assert.deepEqual(route.canActivate[0], [role]);
+  const at = path => routeExports.routes.find(route => route.path === path);
+  // One shell for each role. The guard also runs for every page inside it.
+  for (const [path, role] of [['tabs', 'customer'], ['ops', 'technician'], ['admin', 'admin']]) {
+    assert.deepEqual(at(path).canActivate.at(-1), [role]);
+    assert.deepEqual([...at(path).canActivateChild], [[role]]);
+    for (const page of accountRoutes) assert.ok(at(path).children.includes(page), `${path} misses ${page.path}`);
   }
-  for (const path of ['accounts-my-account', 'accounts-edit-profile', 'accounts-change-password']) {
-    const route = routeExports.routes.find(route => route.path === path);
-    assert.deepEqual(route.canActivate[0], ['customer', 'technician', 'admin']);
+  // Account management exists only inside the admin shell. The old addresses lead there.
+  for (const [old, path] of [['accounts-list', 'accounts'], ['accounts-roles', 'accounts/roles'],
+    ['accounts-profile/:id', 'accounts/profile/:id']]) {
+    assert.ok(at('admin').children.find(route => route.path === path)?.loadComponent, `Missing destination: ${path}`);
+    assert.equal(at(old).redirectTo, `/admin/${path}`);
+    assert.equal(at(old).loadComponent, undefined);
   }
-  for (const [path, tab] of [['accounts-my-account', '/tabs/account'], ['accounts-edit-profile', '/tabs/account/edit'],
-    ['accounts-change-password', '/tabs/account/password']]) {
-    assert.deepEqual(routeExports.routes.find(route => route.path === path).canActivate[1], { tab });
+  for (const [old, shell] of [['accounts-my-account', 'account'], ['accounts-edit-profile', 'account/edit'],
+    ['accounts-change-password', 'account/password']]) {
+    assert.deepEqual(at(old).redirectTo, { shell });
   }
   assert.equal(routeExports.routes.some(route => /dashboard|accounts-technician/.test(route.path)), false);
-  assert.equal(routeExports.routes.find(route => route.path === 'accounts-reset-password').canActivate[0], recoveryGuard);
+  assert.equal(at('accounts-reset-password').canActivate[0], recoveryGuard);
+  for (const path of ['accounts-login', 'accounts-signup']) assert.equal(at(path).canActivate[0], loggedInRedirect);
 });
 
  test('all roles hydrate their own backend profile without sample identity', async () => {
@@ -173,7 +180,7 @@ test('saved destinations enforce one role and preserve the password recovery gua
   }
  });
 
-const registration = { email: ' test@example.com ', password: 'synthetic-test-only', firstName: ' Actual ', lastName: 'User', contactNo: '09171234567', birthday: '2000-01-01', gender: 'male', role: 'admin', active: false };
+const registration = { email: ' test@example.com ', password: 'synthetic-test-only', firstName: ' Actual ', lastName: 'User', contactNo: '09171234567', address: 'Test street', birthday: '2000-01-01', gender: 'male', role: 'admin', active: false };
 test('registration allowlists personal metadata and branches on actual session', async () => {
   for (const confirmation of [true, false]) {
     const h = setup({ confirmation });

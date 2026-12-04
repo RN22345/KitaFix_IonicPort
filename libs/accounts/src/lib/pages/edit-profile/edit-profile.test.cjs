@@ -25,13 +25,13 @@ function setup() {
   const router = { async navigate(path) { calls.push({ type: 'navigate', path }); return navigate(); } };
   const exports = {};
   vm.runInNewContext(code, { exports, require: name => {
-    if (name === '@angular/core') return { signal, Component: () => x => x,
+    if (name === '@angular/core') return { signal, Component: () => x => x, ViewChild: () => () => {},
       inject: token => token === FormBuilder ? fb : token === Router ? router : token === ProfileService ? profile : auth };
-    if (name === '@angular/forms') return { FormBuilder, Validators: { required: () => {}, pattern: () => () => {} } };
+    if (name === '@angular/forms') return { FormBuilder, Validators: { required: () => {}, maxLength: () => () => {}, pattern: () => () => {} } };
     if (name === '@angular/router') return { Router };
     if (name === '../../services/profile') return { ProfileService };
     if (name === '../../services/accounts-auth') return { AccountsAuthService, authMessage: error => error.message };
-    if (name === '../../validators/birthday') return { getMaxBirthday: () => '2010-01-01', MIN_AGE: 13 };
+    if (name === '../../validators/birthday') return { getMaxBirthday: () => '2010-01-01', MIN_AGE: 13, minAgeValidator() {} };
     return {};
   } });
   return { page: new exports.EditProfilePage(), profile, calls,
@@ -79,7 +79,7 @@ test('partial save offers metadata-only retry and navigates only when sync is co
   const h = setup(); h.respond(async () => false);
   h.page.submit(); await h.page.confirmSave();
   assert.equal(h.page.nameSyncFailed(), true); assert.equal(h.page.showConfirm, false);
-  assert.match(h.page.saveError(), /profile was saved, but the Auth display name/);
+  assert.match(h.page.saveError(), /profile and picture were saved, but the Auth display name/);
   assert.equal(h.calls.length, 1);
   await h.page.retryNameSync(); assert.equal(h.page.nameSyncFailed(), true);
   h.respond(async () => true); await h.page.retryNameSync();

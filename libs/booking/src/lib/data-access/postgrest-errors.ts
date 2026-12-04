@@ -5,6 +5,9 @@ import { MAX_ACTIVE_BOOKINGS } from '../models/repair.model';
 const SLOT_TAKEN_MESSAGE =
   'That time is already booked at this location. Please pick another slot.';
 
+export const CHOICE_UNAVAILABLE_MESSAGE =
+  'The selected service or technician is no longer available. Please select again.';
+
 export const LIMIT_REACHED_MESSAGE =
   `You already have ${MAX_ACTIVE_BOOKINGS} active repairs. ` +
   'You can book again once one is finished, or after you cancel one.';
@@ -28,11 +31,7 @@ export function mapPostgrestError(error: PostgrestError): BookingError {
     case 'KF001':
       return new BookingError('LIMIT_REACHED', LIMIT_REACHED_MESSAGE, { cause: error });
     case '23503':
-      return new BookingError(
-        'INVALID_INPUT',
-        'The selected service or technician is no longer available. Please select again.',
-        { cause: error },
-      );
+      return new BookingError('INVALID_INPUT', CHOICE_UNAVAILABLE_MESSAGE, { cause: error });
     case '23514':
       return new BookingError(
         'INVALID_INPUT',
@@ -58,6 +57,10 @@ export function mapPostgrestError(error: PostgrestError): BookingError {
         { cause: error },
       );
     default:
+      // supabase-js reports a failed request as a "database" error without a code.
+      if (/failed to fetch|networkerror|load failed|fetch failed/i.test(error.message)) {
+        return new BookingError('UNKNOWN', 'No connection. Check your internet and try again.', { cause: error });
+      }
       return new BookingError('UNKNOWN', `Database error: ${error.message}`, { cause: error });
   }
 }

@@ -1,14 +1,14 @@
-  <div class="wrap">
-    <section class="banner">
-      <span class="eyebrow">Admin</span>
+  <div class="stack">
+    <header class="kf-hero">
+      <p class="kf-hero__eyebrow"><ion-icon name="bar-chart-outline"></ion-icon> Insights</p>
       <h1>Reports</h1>
-      <p>Repair status, customer ratings and technician performance.</p>
-    </section>
+      <p class="kf-hero__sub">Repair status, customer ratings and technician performance.</p>
+    </header>
 
     @if (error()) { <p class="error">{{ error() }}</p> }
 
     @if (nothingYet()) {
-      <section class="card"><p class="empty">No data to report yet. Reports appear after repairs are booked and customers leave reviews.</p></section>
+      <section class="card"><p class="empty">{{ loading() ? 'Loading…' : 'No data to report yet. Reports appear after repairs are booked and customers leave reviews.' }}</p></section>
     } @else {
       <div class="kpis">
         <div class="kpi"><span class="kpi-label">Total reviews</span><span class="kpi-value">{{ summary().totalReviews }}</span></div>
