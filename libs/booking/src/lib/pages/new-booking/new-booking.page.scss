@@ -88,7 +88,7 @@ ion-title {
   margin-top: 0.6rem;
   padding: 1.5rem 1.3rem 1.2rem;
   border-radius: 32px;
-  background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+  background: var(--kf-hero-bg);
   color: var(--kf-on-hero);
   box-shadow: var(--kf-shadow-lift);
   animation: kf-rise var(--kf-slow) var(--kf-ease) both;
@@ -218,7 +218,7 @@ ion-title {
     cursor: default;
   }
   .current & {
-    background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+    background: var(--kf-gradient);
     color: var(--kf-on-hero);
     animation: kf-pop var(--kf-slow) var(--kf-ease);
   }
@@ -660,7 +660,7 @@ ion-datetime {
       color var(--kf-fast);
 
     &.selected {
-      background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+      background: var(--kf-gradient);
       color: var(--kf-on-hero);
     }
     &:focus-visible {
@@ -748,7 +748,7 @@ ion-datetime {
     background: var(--kf-accent-soft);
   }
   &.selected {
-    background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+    background: var(--kf-gradient);
     color: var(--kf-on-hero);
     box-shadow: 0 8px 16px -8px var(--kf-accent);
     animation: kf-pop var(--kf-slow) var(--kf-ease);
@@ -890,7 +890,7 @@ ion-datetime {
   font-weight: 700;
   letter-spacing: 0.07em;
   text-transform: uppercase;
-  color: var(--kf-accent);
+  color: var(--kf-green);
 }
 
 /* ---------- Load error ---------- */
@@ -951,7 +951,7 @@ ion-datetime {
   margin-top: 1.6rem;
 }
 .primary-action {
-  --background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+  --background: var(--kf-gradient);
   --color: var(--kf-on-hero);
   --box-shadow: 0 14px 28px -10px var(--kf-accent);
   flex: 1;

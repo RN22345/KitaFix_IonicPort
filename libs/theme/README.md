@@ -18,7 +18,9 @@ group note (rule R10), like the app shell.
 | `--kf-accent` / `--kf-accent-soft` / `--kf-on-accent` | brand blue, its tint, text on it |
 | `--kf-green` / `--kf-green-soft` | success, "go" actions |
 | `--kf-danger` / `--kf-warn` | errors, warnings |
-| `--kf-hero-from` / `--kf-hero-to` / `--kf-on-hero` | page header gradient and its text |
+| `--kf-gradient` / `--kf-on-hero` | blue to green brand gradient (buttons, selected tabs) and its text |
+| `--kf-hero-bg` | the same gradient with the corner shapes, for title cards |
+| `--kf-hero-from` / `--kf-hero-to` | the two ends of the gradient |
 | `--kf-shadow` / `--kf-shadow-lift` | card shadow / raised things (menus, hover) |
 | `--kf-violet`, `--kf-orange`, `--kf-pink`, `--kf-teal` (+ `-soft`), `--kf-warn-soft` | extra colours for icons and tints (variety, not meaning) |
 | `--kf-ease`, `--kf-fast`, `--kf-slow` | animation curve and durations |

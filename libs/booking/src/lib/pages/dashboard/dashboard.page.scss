@@ -61,7 +61,7 @@ button {
   gap: 1rem;
   padding: 1.6rem 1.4rem 1.5rem;
   border-radius: 32px;
-  background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+  background: var(--kf-hero-bg);
   color: var(--kf-on-hero);
   box-shadow: var(--kf-shadow-lift);
   animation: kf-rise var(--kf-slow) var(--kf-ease) both;
@@ -348,7 +348,7 @@ button {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
-  color: var(--kf-accent);
+  color: var(--kf-green);
 }
 
 .swipe {
@@ -807,7 +807,7 @@ button {
   padding: 1rem;
   border: 0;
   border-radius: 20px;
-  background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+  background: var(--kf-gradient);
   color: var(--kf-on-hero);
   font-size: 1rem;
   font-weight: 700;

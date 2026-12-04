@@ -53,6 +53,6 @@ export class ThemeService {
     root.classList.toggle('ion-palette-dark', mode === 'dark');
     this.document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', mode === 'dark' ? '#0b1220' : '#e8edf5');
+      ?.setAttribute('content', mode === 'dark' ? '#0b1220' : '#edf3fc');
   }
 }

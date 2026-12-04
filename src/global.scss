@@ -24,23 +24,24 @@
    --kf-accent      brand blue (links, selection, primary buttons)
    --kf-accent-soft tinted backgrounds for selected things
    --kf-green       success / "go" actions   --kf-danger, --kf-warn
-   --kf-hero-from / --kf-hero-to   header gradient
+   --kf-hero-from / --kf-hero-to   the two ends (blue, green) of:
+   --kf-gradient    buttons, selected tabs    --kf-hero-bg   title cards
    --kf-violet, --kf-orange, --kf-pink, --kf-teal (+ -soft)   category colours
                     (issue icons, status tints) - for variety, not for meaning
    --kf-ease, --kf-fast, --kf-slow   motion; see "Motion" at the end of this file
    ============================================================================= */
 :root {
-  --kf-bg: #e8edf5;
-  --kf-surface: #f5f7fb;
-  --kf-surface-2: #e2e8f1;
-  --kf-line: #cfd9e8;
-  --kf-text: #13203a;
-  --kf-muted: #56657e;
+  --kf-bg: #edf3fc;
+  --kf-surface: #fafcff;
+  --kf-surface-2: #e6eefa;
+  --kf-line: #d3dff0;
+  --kf-text: #0f172a;
+  --kf-muted: #55657f;
   --kf-accent: #0b5ed7;
   --kf-accent-soft: rgba(11, 94, 215, 0.12);
   --kf-on-accent: #ffffff;
-  --kf-green: #00a67c;
-  --kf-green-soft: rgba(0, 166, 124, 0.13);
+  --kf-green: #007f64;
+  --kf-green-soft: rgba(0, 200, 150, 0.16);
   --kf-danger: #d64545;
   --kf-warn: #b7791f;
   --kf-warn-soft: rgba(183, 121, 31, 0.14);
@@ -53,8 +54,16 @@
   --kf-teal: #0b8f9c;
   --kf-teal-soft: rgba(11, 143, 156, 0.13);
   --kf-hero-from: #0b5ed7;
-  --kf-hero-to: #5b3cc4;
+  --kf-hero-to: #008467;
+  --kf-shape-green: rgba(126, 231, 135, 0.55);
+  --kf-shape-blue: rgba(46, 125, 255, 0.5);
   --kf-on-hero: #ffffff;
+  /* Team 1's brand gradient (buttons, selected tabs, avatars) and, for title cards, their corner shapes on top */
+  --kf-gradient: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+  --kf-hero-bg:
+    linear-gradient(225deg, var(--kf-shape-green) 50%, transparent 50%) top right / 92px 56px no-repeat,
+    linear-gradient(315deg, var(--kf-shape-blue) 50%, transparent 50%) bottom right / 40px 60px no-repeat,
+    var(--kf-gradient);
   --kf-shadow: 0 2px 12px rgba(15, 23, 42, 0.07);
   --kf-shadow-lift: 0 10px 28px rgba(15, 23, 42, 0.14);
   --kf-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -72,32 +81,32 @@
   --ion-color-primary-shade: #0a53be;
   --ion-color-primary-tint: #2468dc;
 
-  --ion-color-secondary: #00a67c;
-  --ion-color-secondary-rgb: 0, 166, 124;
+  --ion-color-secondary: #007f64;
+  --ion-color-secondary-rgb: 0, 127, 100;
   --ion-color-secondary-contrast: #ffffff;
   --ion-color-secondary-contrast-rgb: 255, 255, 255;
-  --ion-color-secondary-shade: #00926d;
-  --ion-color-secondary-tint: #1aaf89;
+  --ion-color-secondary-shade: #007058;
+  --ion-color-secondary-tint: #1a8c74;
 
-  --ion-color-success: #00a67c;
-  --ion-color-success-rgb: 0, 166, 124;
+  --ion-color-success: #007f64;
+  --ion-color-success-rgb: 0, 127, 100;
   --ion-color-success-contrast: #ffffff;
   --ion-color-success-contrast-rgb: 255, 255, 255;
-  --ion-color-success-shade: #009270;
-  --ion-color-success-tint: #1aaf8a;
+  --ion-color-success-shade: #007058;
+  --ion-color-success-tint: #1a8c74;
 
-  --ion-background-color: #e8edf5;
-  --ion-background-color-rgb: 232, 237, 245;
-  --ion-text-color: #13203a;
-  --ion-text-color-rgb: 19, 32, 58;
-  --ion-border-color: #cfd9e8;
-  --ion-item-background: #f5f7fb;
-  --ion-card-background: #f5f7fb;
-  --ion-toolbar-background: #f5f7fb;
-  --ion-tab-bar-background: #f5f7fb;
+  --ion-background-color: #edf3fc;
+  --ion-background-color-rgb: 237, 243, 252;
+  --ion-text-color: #0f172a;
+  --ion-text-color-rgb: 15, 23, 42;
+  --ion-border-color: #d3dff0;
+  --ion-item-background: #fafcff;
+  --ion-card-background: #fafcff;
+  --ion-toolbar-background: #fafcff;
+  --ion-tab-bar-background: #fafcff;
   --ion-tab-bar-color: #6b7a92;
   --ion-tab-bar-color-selected: #0b5ed7;
-  --ion-overlay-background-color: #f5f7fb;
+  --ion-overlay-background-color: #fafcff;
 }
 
 :root.ion-palette-dark {
@@ -124,8 +133,10 @@
   --kf-pink-soft: rgba(244, 114, 182, 0.15);
   --kf-teal: #2dd4bf;
   --kf-teal-soft: rgba(45, 212, 191, 0.14);
-  --kf-hero-from: #1a46a8;
-  --kf-hero-to: #3a2384;
+  --kf-hero-from: #1650b4;
+  --kf-hero-to: #0a7a62;
+  --kf-shape-green: rgba(126, 231, 135, 0.34);
+  --kf-shape-blue: rgba(76, 141, 255, 0.38);
   --kf-on-hero: #ffffff;
   --kf-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
   --kf-shadow-lift: 0 12px 30px rgba(0, 0, 0, 0.5);
@@ -214,7 +225,7 @@ app-staff-bar {
     inset: 0 22% auto;
     height: 2px;
     border-radius: 2px;
-    background: linear-gradient(90deg, transparent, var(--kf-accent), transparent);
+    background: linear-gradient(90deg, transparent, var(--kf-accent), var(--kf-green), transparent);
     opacity: 0.6;
   }
 }
@@ -267,7 +278,7 @@ app-staff-bar {
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--kf-accent);
+    color: var(--kf-green);
   }
   strong {
     font-size: 0.88rem;
@@ -294,7 +305,7 @@ app-staff-bar {
   overflow: hidden;
   border: 2px solid var(--kf-accent);
   border-radius: 50%;
-  background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+  background: var(--kf-gradient);
   color: var(--kf-on-hero);
   font-size: 0.95rem;
   font-weight: 700;
@@ -389,10 +400,7 @@ app-staff-bar {
   margin: 0 0 1rem;
   padding: 1.2rem;
   border-radius: 28px;
-  background:
-    radial-gradient(circle at 100% 0, rgba(255, 255, 255, 0.22), transparent 45%),
-    radial-gradient(circle at 0 110%, rgba(255, 255, 255, 0.14), transparent 45%),
-    linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+  background: var(--kf-hero-bg);
   color: var(--kf-on-hero);
   box-shadow: var(--kf-shadow-lift);
   animation: kf-rise var(--kf-slow) var(--kf-ease) both;
@@ -466,7 +474,7 @@ ion-segment.kf-segment {
   box-shadow: var(--kf-shadow);
 
   ion-segment-button {
-    --background-checked: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+    --background-checked: var(--kf-gradient);
     --border-radius: 15px;
     --border-width: 0;
     --color: var(--kf-muted);
@@ -499,6 +507,7 @@ ion-segment.kf-segment {
 
   &.has-focus {
     border-color: var(--kf-accent);
+    box-shadow: 0 0 0 4px var(--kf-accent-soft);
   }
 }
 

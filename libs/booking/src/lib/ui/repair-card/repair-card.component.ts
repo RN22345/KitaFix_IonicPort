@@ -406,7 +406,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
         color: var(--kf-danger);
       }
       .act.primary {
-        background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+        background: var(--kf-gradient);
         border-color: transparent;
         color: var(--kf-on-hero);
       }

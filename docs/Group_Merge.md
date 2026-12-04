@@ -194,7 +194,7 @@ Fixed:
 
 ## App-wide cleanup (4 Dec, branch `fix/app-wide-cleanup`)
 
-Every screen of every role was opened on a local Supabase stack: phone (360 and 375 px) and desktop, dark and light. The design basis is Team 2's front end (the `--kf-*` tokens), because no other design was proposed.
+Every screen of every role was opened on a local Supabase stack: phone (360 and 375 px) and desktop, dark and light. The design is a blend of Team 2 and Team 1, in the shared `--kf-*` tokens. From Team 2: the layout, the title cards, the floating bars and the dark mode. From Team 1: the blue and green brand gradient (`--kf-gradient`), the corner shapes (`--kf-hero-bg`), the blue-white light mode and the focus ring. The green end is darker than Team 1's `#00C896`, because white text on that green cannot be read well.
 
 **Everyone**
 - **One shell for each role.** Before, an admin met three different tab bars, and Team 1's pages opened with their own bar on top of the others. Now every page of a role is a child of one shell. See the app map above.

@@ -14,7 +14,7 @@ $surface:   var(--kf-surface);
 $surface-2: var(--kf-surface-2);
 $danger:    var(--kf-danger);
 
-$gradient: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+$gradient: var(--kf-gradient);
 $radius:   14px;
 
 // A colour at some strength (works with tokens, unlike rgba())
@@ -61,7 +61,7 @@ $radius:   14px;
     top: 0;
     background-image:
       linear-gradient(135deg, soft($blue, 30%) 50%, transparent 50%),
-      linear-gradient(225deg, soft($green, 45%) 50%, transparent 50%);
+      linear-gradient(225deg, var(--kf-shape-green) 50%, transparent 50%);
     background-position: top left, top right;
     background-size: 90px 90px, 130px 80px;
   }
@@ -69,7 +69,7 @@ $radius:   14px;
   &::after {
     bottom: 0;
     background-image:
-      linear-gradient(45deg, soft($green, 60%) 50%, transparent 50%),
+      linear-gradient(45deg, #{soft(#00c896, 75%)} 50%, transparent 50%),
       linear-gradient(315deg, soft($blue, 60%) 50%, transparent 50%);
     background-position: bottom left, bottom right;
     background-size: 120px 110px, 70px 130px;
@@ -612,9 +612,7 @@ $radius:   14px;
   box-sizing: border-box;
   padding: 1.2rem;
   border-radius: 28px;
-  background:
-    radial-gradient(circle at 100% 0, rgba(255, 255, 255, 0.22), transparent 45%),
-    $gradient;
+  background: var(--kf-hero-bg);
   box-shadow: var(--kf-shadow-lift);
   color: var(--kf-on-hero);
 

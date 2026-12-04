@@ -1,6 +1,6 @@
 # UI unification plan
 
-**Status, 4 Dec (branch `fix/app-wide-cleanup`).** No other design was proposed, so Team 2's front end is the basis. Steps 1, 2, 3 and 5 below are done. Step 4 is partly done.
+**Status, 4 Dec (branch `fix/app-wide-cleanup`).** The basis is Team 2's front end blended with Team 1's blue and green brand style. Steps 1, 2, 3 and 5 below are done. Step 4 is partly done.
 
 | Team | Styling now | Dark and light |
 |---|---|---|

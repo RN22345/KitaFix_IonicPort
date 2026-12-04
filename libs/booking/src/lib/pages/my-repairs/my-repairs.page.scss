@@ -28,7 +28,7 @@ button {
   margin-bottom: 1rem;
   padding: 1.4rem 1.2rem 1.1rem;
   border-radius: 32px;
-  background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+  background: var(--kf-hero-bg);
   color: var(--kf-on-hero);
   box-shadow: var(--kf-shadow-lift);
   animation: kf-rise var(--kf-slow) var(--kf-ease) both;
@@ -209,7 +209,7 @@ h1 {
   }
 
   &.on {
-    background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+    background: var(--kf-gradient);
     color: var(--kf-on-hero);
     box-shadow: 0 8px 18px -8px var(--kf-accent);
 
@@ -316,7 +316,7 @@ h1 {
   padding: 0.75rem 1.4rem;
   border: 0;
   border-radius: 999px;
-  background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+  background: var(--kf-gradient);
   color: var(--kf-on-hero);
   font-weight: 700;
   box-shadow: var(--kf-shadow-lift);
@@ -498,7 +498,7 @@ h1 {
   }
 
   .alert-button.kf-keep {
-    background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+    background: var(--kf-gradient);
     color: var(--kf-on-hero);
     box-shadow: 0 8px 18px -8px var(--kf-accent);
   }

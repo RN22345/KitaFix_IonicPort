@@ -87,7 +87,7 @@ ion-tab-button {
   }
 
   &.tab-selected {
-    background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+    background: var(--kf-gradient);
     box-shadow: 0 10px 20px -10px var(--kf-accent);
 
     ion-icon {
@@ -103,9 +103,5 @@ ion-tab-button {
      main action is easy to find without shouting. */
   &.book:not(.tab-selected) ion-icon {
     color: var(--kf-green);
-  }
-  &.book.tab-selected {
-    background: linear-gradient(135deg, var(--kf-green), color-mix(in srgb, var(--kf-green) 70%, var(--kf-hero-from)));
-    box-shadow: 0 10px 20px -10px var(--kf-green);
   }
 }
