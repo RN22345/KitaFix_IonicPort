@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, inject, signal } from '@angular/core';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 
 export type ThemeMode = 'dark' | 'light';
 
@@ -54,5 +55,17 @@ export class ThemeService {
     this.document
       .querySelector('meta[name="theme-color"]')
       ?.setAttribute('content', mode === 'dark' ? '#0b1220' : '#edf3fc');
+    if (Capacitor.isNativePlatform()) this.styleSystemBars(mode);
+  }
+
+  /**
+   * Android app: the clock and battery icons must be readable on what is behind them.
+   * From WebView 140 that is the page. Before 140 Capacitor keeps the page between the
+   * bars, and behind them is the dark windowBackground of android/.../styles.xml.
+   */
+  private styleSystemBars(mode: ThemeMode): void {
+    const webView = Number(/Chrome\/(\d+)/.exec(navigator.userAgent)?.[1] ?? 0);
+    const dark = mode === 'dark' || webView < 140;
+    void SystemBars.setStyle({ style: dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light });
   }
 }

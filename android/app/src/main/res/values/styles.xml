@@ -13,6 +13,8 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Behind the status and navigation bar: the page colour of the dark theme -->
+        <item name="android:windowBackground">@color/kf_dark</item>
     </style>
 
 

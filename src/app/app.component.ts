@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { IonApp, IonRouterOutlet } from '@ionic/angular';
+import { Router } from '@angular/router';
+import { App } from '@capacitor/app';
+import { IonApp, IonRouterOutlet, Platform } from '@ionic/angular';
 import { ThemeService } from '@kitafix/theme';
 import { ACCOUNTS_AUTH_CLIENT, NetworkService } from '@kitafix/accounts';
 
@@ -22,6 +24,22 @@ export class AppComponent {
   constructor() {
     this.network.start();
     this.reloadWhenUserChanges();
+    this.leaveAppWithBackButton();
+  }
+
+  /**
+   * Android's Back button. Ionic closes pop-ups and goes back a page by itself, then
+   * asks this last. Nothing to go back to (a main tab, log in): leave the app.
+   */
+  private leaveAppWithBackButton(): void {
+    const router = inject(Router);
+    inject(Platform).backButton.subscribeWithPriority(-1, () => {
+      const url = router.url;
+      // Going back starts a moment later, and can then wait for the server.
+      setTimeout(() => {
+        if (router.url === url && !router.getCurrentNavigation()) void App.minimizeApp();
+      }, 150);
+    });
   }
 
   /**
