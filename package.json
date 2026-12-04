@@ -1,11 +1,12 @@
 {
   "name": "kitafix-booking",
-  "version": "0.1.0",
+  "version": "0.4.0",
   "private": true,
   "description": "KitaFix Team 2 - Booking & Scheduling module. Ionic + Angular standalone + Supabase.",
   "scripts": {
     "start": "ng serve",
     "build": "ng build",
+    "apk": "ng build && cap sync android && cd android && .\\gradlew assembleRelease",
     "watch": "ng build --watch --configuration development",
     "test": "vitest run && node --test \"libs/accounts/**/*.test.cjs\""
   },
@@ -17,6 +18,7 @@
     "@angular/platform-browser": "^20.3.0",
     "@angular/router": "^20.3.0",
     "@capacitor/android": "^8.5.3",
+    "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.5.3",
     "@capacitor/network": "^8.0.1",
     "@ionic/angular": "^9.0.4",

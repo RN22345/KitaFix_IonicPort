@@ -40,7 +40,8 @@ the new version when you tag.
 git switch main
 git pull
 # update CHANGELOG.md (move Unreleased -> the new version)
-git add CHANGELOG.md
+npm version 0.2.0 --no-git-tag-version   # also the version of the Android app
+git add CHANGELOG.md package.json package-lock.json
 git commit -m "chore(release): v0.2.0"
 git push
 
@@ -63,7 +64,23 @@ git push origin --delete v0.2.0
 git tag -d v0.2.0
 ```
 
-## 4. Why we do NOT publish npm packages
+## 4. Android APK
+
+The workflow does not build the APK. Build it on one PC and add it to the release:
+
+```bash
+npm run apk          # Windows; needs the Android SDK (ANDROID_HOME) and JDK 21 (JAVA_HOME)
+cp android/app/build/outputs/apk/release/app-release.apk KitaFix-v0.2.0.apk
+gh release upload v0.2.0 KitaFix-v0.2.0.apk
+```
+
+- Always build on the **same PC**. The APK is signed with the debug key of that PC
+  (`~/.android/debug.keystore`). With another key, phones refuse the update until
+  the old KitaFix is uninstalled.
+- It is for installing by hand (Android 7 or newer). The Play Store needs a real release key.
+- The app uses the hosted Supabase project, like the live demo.
+
+## 5. Why we do NOT publish npm packages
 
 A "package" (GitHub Packages / npm registry) lets other projects install a
 library by version, e.g. `npm install @kitafix/shared-types`. We deliberately do
@@ -96,7 +113,7 @@ How you would do it then (for reference, not implemented):
 Until a real consumer exists, the path-alias + monorepo approach is simpler,
 faster to integrate, and easier to grade.
 
-## 5. Live demo (GitHub Pages)
+## 6. Live demo (GitHub Pages)
 
 Enabled. `.github/workflows/deploy-pages.yml` builds the app and publishes it as
 a **project page**:

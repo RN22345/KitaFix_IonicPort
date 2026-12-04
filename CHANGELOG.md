@@ -7,6 +7,23 @@ versioning follows [Semantic Versioning](https://semver.org/) loosely
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-04
+
+All four teams in one app, with an Android APK to download.
+
+### Added (Android)
+- `npm run apk` builds the APK. See `docs/Versioning_and_Releases.md`, section 4.
+- The phone's Back button closes pop-ups, goes back a page, and leaves the app from a main tab. Before, it always closed the app.
+
+### Changed
+- One tab shell for each role, and one design: Team 2's layout with Team 1's blue and green brand style. See "App-wide cleanup" in `docs/Group_Merge.md`.
+- The Android app ID is `com.kitafix.app` (it was the template's `com.example.app`). The app version comes from `package.json`.
+
+### Fixed
+- Test cases TC-0014, TC-0029, TC-0041, TC-0042 and TC-0064.
+- A service with an empty price was saved as free.
+- White status and navigation bars around the dark app on Android.
+
 ### Added (second pass after the merge)
 - Anonymous public reviews: `0094_public_reviews.sql` adds `get_public_reviews` and `get_technician_ratings`. Home shows "What customers say"; the technician picker shows ratings. No customer names or ids are returned.
 - Customers' My Account, Edit Profile and Change Password open inside the customer tabs (`/tabs/account...`); the old paths redirect customers there.
