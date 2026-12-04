@@ -104,14 +104,20 @@ export class AccountsService {
     this.state.set({ accounts: [], detail: undefined, loading: false, error: '', phase: 'idle' });
   }
 
-  async loadAccounts(id?: string): Promise<void> {
-    this.avatarVersion = Date.now();
+  /**
+   * Reads the accounts list (or one account with id). A list reload keeps the
+   * rows already shown until the new ones arrive, so a revisit does not blank
+   * the page. Pass fresh to also reload every profile picture.
+   */
+  async loadAccounts(id?: string, options: { fresh?: boolean } = {}): Promise<void> {
+    if (options.fresh) this.avatarVersion = Date.now();
+    const shown = id ? [] : this.state().accounts;
     this.clear();
     const generation = this.generation;
     const controller = new AbortController();
     this.requestController = controller;
     const current = () => generation === this.generation && !controller.signal.aborted;
-    this.state.update(state => ({ ...state, loading: true, phase: 'session' }));
+    this.state.update(state => ({ ...state, accounts: shown, loading: true, phase: 'session' }));
     let timer: ReturnType<typeof setTimeout> | undefined;
     let timedOut = false;
     try {
@@ -163,7 +169,7 @@ export class AccountsService {
             : code === '42501'
               ? 'Accounts access was denied. An active Admin account is required.'
               : 'Accounts could not be loaded. Check your Admin access and connection, then retry.';
-        this.state.update(state => ({ ...state, error: message, phase: 'error' }));
+        this.state.update(state => ({ ...state, accounts: [], error: message, phase: 'error' }));
       }
     } finally {
       if (timer !== undefined) clearTimeout(timer);

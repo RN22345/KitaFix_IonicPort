@@ -12,11 +12,20 @@ export class ServiceCatalogService {
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);
 
+  private loadedAt = 0;
+
+  /** For a page that is entered: reuse a list read in the last 30 seconds. */
+  async loadIfStale(): Promise<void> {
+    if (this.loading() || (!this.error() && Date.now() - this.loadedAt < 30_000)) return;
+    await this.load();
+  }
+
   async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     try {
       this.services.set(await this.repo.list());
+      this.loadedAt = Date.now();
     } catch (error) {
       this.error.set(repairOpsErrorMessage(error));
     } finally {

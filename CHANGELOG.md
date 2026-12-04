@@ -7,6 +7,17 @@ versioning follows [Semantic Versioning](https://semver.org/) loosely
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-04
+
+Speed fixes: admin, website and app were slow to change screens and to scroll.
+
+### Fixed
+- Every screen change waited for two to four calls to Supabase (Auth, then the profile) before the page opened, because the role guards checked the role again each time. The role is now reused for 5 minutes while the device holds the same user's session, and calls made at the same time share one check. Signing out or switching user clears it at once. The database's RLS still checks every request.
+- Admin Overview, Insights, Repair Queue and Service Catalog read all their data again on every visit. A visit within 30 seconds of the last read now reuses it; pull to refresh always reads again.
+- Admin Overview and Insights read their data in two rounds instead of four.
+- The admin accounts list went blank and reloaded every profile picture on each visit. It now keeps the list on screen while it refreshes, and only Retry or pull to refresh reloads the pictures.
+- On phones (the Android app and phone browsers), scrolling stuttered. Phones now get solid top and tab bars with no backdrop blur, and the looping decorations play once. Computers keep the full look.
+
 ## [0.4.0] - 2026-12-04
 
 All four teams in one app, with an Android APK to download.

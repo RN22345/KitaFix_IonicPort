@@ -78,35 +78,49 @@ export class AdminInsightsService {
     });
   });
 
+  /** When the data was last read. A page entered again within 30 seconds reuses it. */
+  private loadedAt = 0;
+
+  /** For a page that is entered: skip the read when the data is under 30 seconds old. */
+  async loadIfStale(): Promise<void> {
+    if (this.loading() || (!this.error() && Date.now() - this.loadedAt < 30_000)) return;
+    await this.load();
+  }
+
   async load(): Promise<void> {
     if (!this.live) return;
     this.loading.set(true);
     this.error.set(null);
     try {
       const db = this.db();
-      const [reviewsRes, summaryRes, statusRes, techRes, latestRes] = await Promise.all([
+      // Round 1: everything that does not depend on another answer.
+      const [reviewsRes, summaryRes, statusRes, techRes, latestRes, techsRes] = await Promise.all([
         db.from('reviews').select('*').order('created_at', { ascending: false }),
         db.from('v_review_summary').select('*').maybeSingle(),
         db.from('v_repair_status_summary').select('*'),
         db.from('v_technician_performance').select('*'),
         db.from('repairs').select('id, device_brand, device_model, location, technician_id, status, created_at').order('created_at', { ascending: false }).limit(5),
+        db.from('technicians').select('id, profile_id'),
       ]);
       for (const res of [reviewsRes, summaryRes, statusRes, techRes, latestRes]) {
         if (res.error) throw new Error(res.error.message);
       }
       const reviewRows = (reviewsRes.data ?? []) as ReviewRow[];
 
-      const repairIds = reviewRows.map((r) => r.repair_id);
-      const repairsRes = repairIds.length
-        ? await db.from('repairs').select('id, device_brand, device_model, location, technician_id, status, created_at').in('id', repairIds)
-        : { data: [] as RepairRow[], error: null };
-      if (repairsRes.error) throw new Error(repairsRes.error.message);
-      const repairMap = new Map(((repairsRes.data ?? []) as RepairRow[]).map((r) => [r.id, r]));
-
-      const techsRes = await db.from('technicians').select('id, profile_id');
+      // Round 2: the repairs and names the reviews point to, read together.
+      const repairIds = [...new Set(reviewRows.map((r) => r.repair_id))];
       const techRowsDb = (techsRes.data ?? []) as NameRow[];
       const profileIds = [...new Set([...techRowsDb.map((t) => t.profile_id ?? ''), ...reviewRows.map((r) => r.customer_id)].filter(Boolean))];
-      const profilesRes = profileIds.length ? await db.from('profiles').select('id, full_name').in('id', profileIds) : { data: [] as NameRow[] };
+      const [repairsRes, profilesRes] = await Promise.all([
+        repairIds.length
+          ? db.from('repairs').select('id, device_brand, device_model, location, technician_id, status, created_at').in('id', repairIds)
+          : Promise.resolve({ data: [] as RepairRow[], error: null }),
+        profileIds.length
+          ? db.from('profiles').select('id, full_name').in('id', profileIds)
+          : Promise.resolve({ data: [] as NameRow[], error: null }),
+      ]);
+      if (repairsRes.error) throw new Error(repairsRes.error.message);
+      const repairMap = new Map(((repairsRes.data ?? []) as RepairRow[]).map((r) => [r.id, r]));
       const profileName = new Map(((profilesRes.data ?? []) as NameRow[]).map((p) => [p.id, p.full_name ?? '']));
       const techName = new Map(techRowsDb.map((t) => [t.id, profileName.get(t.profile_id ?? '') || 'Technician']));
 
@@ -140,6 +154,7 @@ export class AdminInsightsService {
       this.latestRepairs.set(
         ((latestRes.data ?? []) as RepairRow[]).map((r) => ({ id: r.id.slice(0, 8).toUpperCase(), device: `${r.device_brand} ${r.device_model}`, status: r.status, createdAt: r.created_at })),
       );
+      this.loadedAt = Date.now();
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Could not load the data.');
     } finally {

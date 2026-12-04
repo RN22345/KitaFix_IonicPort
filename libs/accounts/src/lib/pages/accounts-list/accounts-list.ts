@@ -34,7 +34,6 @@ export class AccountsListPage {
   pictureState: Record<string, 'loaded' | 'failed'> = {};
 
   ionViewWillEnter() {
-    this.pictureState = {};
     this.resetPaging();
     void this.accountsService.loadAccounts();
   }
@@ -43,14 +42,14 @@ export class AccountsListPage {
     if (this.accountsService.loading) return;
     this.pictureState = {};
     this.resetPaging();
-    void this.accountsService.loadAccounts();
+    void this.accountsService.loadAccounts(undefined, { fresh: true });
   }
 
   async handleRefresh(event: CustomEvent) {
     try {
       this.pictureState = {};
       this.resetPaging();
-      await this.accountsService.loadAccounts();
+      await this.accountsService.loadAccounts(undefined, { fresh: true });
     } finally {
       (event.target as HTMLIonRefresherElement).complete();
     }

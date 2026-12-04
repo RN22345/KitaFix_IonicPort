@@ -811,6 +811,27 @@ ion-alert.kf-danger-alert {
   }
 }
 
+// ── Phones: lighter effects ──
+// Ionic marks phones (the Android app and phone browsers) with html.plt-mobile.
+// A backdrop blur over scrolling content is redrawn every frame, and looping
+// decorations keep the GPU busy, which made scrolling and tab changes lag on
+// mid-range Android phones. Phones get solid bars, no blur, and decorations
+// that play once. Computers keep the full look.
+html.plt-mobile {
+  *,
+  *::before,
+  *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .kf-bar,
+  ion-tab-bar {
+    background: var(--kf-surface) !important;
+  }
+}
+
 // ── Network toast (offline / back online) ──
 ion-toast.kf-toast {
   --border-radius: 14px;

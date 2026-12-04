@@ -257,7 +257,7 @@ export class RepairQueuePage {
     return Number.isNaN(parsed.getTime()) ? '' : toLocalIsoDate(parsed);
   }
 
-  /** Ionic keeps this page alive between visits, so the list is read again on every visit. */
+  /** Ionic keeps this page alive between visits: read the list again unless it is under 30 seconds old. */
   ionViewWillEnter(): void {
     void this.ops.refresh();
   }
