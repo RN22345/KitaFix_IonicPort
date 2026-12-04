@@ -40,7 +40,7 @@ export class ServiceCatalogPage {
   });
 
   ionViewWillEnter(): void {
-    void this.catalog.load();
+    void this.catalog.loadIfStale();
   }
 
   price(amount: number): string {

@@ -25,6 +25,7 @@ function setup({ invalid = false, active = true, missing = false, role = "custom
       },
       async verifyOtp(input) { assert.equal(input.type, otpType); calls.push('otp:' + input.type); return { data: { user: { id: 'test' }, session: {} }, error: signupError }; },
       async resend(input) { assert.equal(input.type, 'signup'); calls.push('resend:signup'); return { error: signupError }; },
+      async getSession() { calls.push('getSession'); return { data: { session: signedOut ? null : { user: { id: 'test' } } }, error: null }; },
       async getUser() { calls.push('getUser'); return { data: { user: signedOut ? null : { id: 'test', email: 'test@example.com' } }, error: null }; },
       async signInWithPassword() { calls.push('signin'); return {
         data: { user: { id: 'test', email: 'test@example.com' } }, error: invalid ? { code: 'invalid_credentials' } : null }; },
@@ -207,4 +208,26 @@ test('invalid signup confirmation does not enable recovery', async () => {
   const h = setup({ otpType: 'signup', signupError: { code: 'otp_expired' } });
   await assert.rejects(h.auth.verifySignupCode('test@example.com', '000000'));
   assert.equal(await h.auth.canResetPassword(), false);
+});
+
+test('guards reuse a recent role check and share one check between parallel calls', async () => {
+  const h = setup({ role: 'admin' });
+  const guard = h.exports.accountsRoleGuard(['admin']);
+  assert.deepEqual(await Promise.all([guard(), guard()]), [true, true]);
+  assert.deepEqual(h.calls, ['getUser', 'profile']);
+  assert.equal(await guard(), true);
+  assert.deepEqual(h.calls, ['getUser', 'profile', 'getSession']);
+  h.auth.invalidateRoleCheck();
+  assert.equal(await guard(), true);
+  assert.deepEqual(h.calls, ['getUser', 'profile', 'getSession', 'getUser', 'profile']);
+});
+
+test('a reused role is dropped when the local session belongs to someone else', async () => {
+  const h = setup({ role: 'customer' });
+  await h.auth.getAccountRole();
+  h.calls.length = 0;
+  h.profile.profile.id = 'other';
+  h.auth.account = { email: 'test@example.com', role: 'customer' };
+  await h.auth.getAccountRole();
+  assert.deepEqual(h.calls, ['getSession', 'getUser', 'profile']);
 });

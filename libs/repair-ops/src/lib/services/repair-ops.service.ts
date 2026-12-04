@@ -27,6 +27,9 @@ import {
  * Screens read the signals and call the methods; they never talk to Supabase.
  * Methods throw RepairOpsError so the screen can show a toast.
  */
+/** A list read this recently is reused when a page is entered again. */
+export const REVISIT_FRESH_MS = 30_000;
+
 @Injectable({ providedIn: 'root' })
 export class RepairOpsService {
   private readonly repo = inject(RepairOpsRepository);
@@ -60,11 +63,15 @@ export class RepairOpsService {
 
   readonly visible = computed(() => this.repairs().filter((r) => matchesFilter(r, this.filter())));
 
+  /** When the list was last read. Page visits within REVISIT_FRESH_MS reuse it. */
+  private loadedAt = 0;
+
   async load(): Promise<void> {
     this.loading.set(true);
     this.error.set(null);
     try {
       this.repairs.set(await this.repo.listQueue());
+      this.loadedAt = Date.now();
     } catch (error) {
       this.error.set(repairOpsErrorMessage(error));
     } finally {
@@ -72,9 +79,14 @@ export class RepairOpsService {
     }
   }
 
-  /** For a page that is entered: who is signed in, then a fresh list. */
+  /**
+   * For a page that is entered: who is signed in, then the list. Switching
+   * between tabs within REVISIT_FRESH_MS keeps the list already shown; pull to
+   * refresh (load) always reads it again.
+   */
   async refresh(): Promise<void> {
     if (this.loading()) return;
+    if (this.actor() && !this.error() && Date.now() - this.loadedAt < REVISIT_FRESH_MS) return;
     this.loading.set(true);
     if (await this.loadActor()) await this.load();
     else this.loading.set(false);

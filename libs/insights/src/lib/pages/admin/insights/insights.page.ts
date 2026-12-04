@@ -53,7 +53,7 @@ export class InsightsPage {
   }
 
   ionViewWillEnter(): void {
-    void this.data.load();
+    void this.data.loadIfStale();
   }
 
   async refresh(event: Event): Promise<void> {

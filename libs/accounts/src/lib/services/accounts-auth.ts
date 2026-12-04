@@ -10,6 +10,9 @@ export const ACCOUNTS_AUTH_CLIENT =
 
 export type AccountRole = Role;
 
+/** How long a confirmed role is reused by the route guards before Supabase is asked again. */
+export const ROLE_CHECK_TTL_MS = 5 * 60_000;
+
 export function accountLoginDestination(role: AccountRole): string {
   // Merged app: customers land on Team 2's booking tabs, admins on Team 4's
   // Overview, technicians on Team 3's repair queue.
@@ -57,6 +60,14 @@ export class AccountsAuthService {
   }>({ stage: 'idle' });
   private identityVersion = 0;
 
+  /**
+   * When the role was last confirmed with Supabase. Guards run on every screen
+   * change, so they reuse a recent check instead of making two network calls
+   * (Auth + my_profile) each time. The database's RLS still enforces every rule.
+   */
+  private roleCheckedAt = 0;
+  private roleCheck: Promise<AccountRole> | null = null;
+
   private recoveryUserId: string | null = null;
 
   // The profile picture chosen at signup. It waits here until the user has a
@@ -78,6 +89,7 @@ export class AccountsAuthService {
         )
       ) {
         this.identityVersion++;
+        this.roleCheckedAt = 0;
         this.recoveryUserId = null;
         this.account = null;
         this.profileSaveController?.abort();
@@ -309,6 +321,7 @@ export class AccountsAuthService {
       const role = await this.readAccountRole(data.user.id);
       this.account = { email: data.user.email || '', role };
       this.profile.profile = { ...this.profile.profile, email: this.account.email };
+      this.roleCheckedAt = Date.now();
       return role;
     } catch (error) {
       await this.client.auth.signOut({ scope: 'local' });
@@ -316,8 +329,38 @@ export class AccountsAuthService {
     }
   }
 
-  // Revalidate against Auth and the backend on every guarded navigation.
+  /**
+   * The signed-in user's role. A role confirmed with Auth and the backend in the
+   * last ROLE_CHECK_TTL_MS is reused while this device still holds the same
+   * user's session (a local read, no network). Otherwise it is checked again;
+   * calls made at the same time share one check.
+   */
   async getAccountRole(): Promise<AccountRole> {
+    const cached = await this.recentRole();
+    if (cached) return cached;
+    this.roleCheck ??= this.checkAccountRole().finally(() => { this.roleCheck = null; });
+    return this.roleCheck;
+  }
+
+  /** Forget the last role check, so the next guard asks Supabase again. */
+  invalidateRoleCheck(): void {
+    this.roleCheckedAt = 0;
+  }
+
+  private async recentRole(): Promise<AccountRole | null> {
+    const account = this.account;
+    const userId = this.profile.profile.id;
+    if (!account || !userId || Date.now() - this.roleCheckedAt > ROLE_CHECK_TTL_MS) return null;
+    try {
+      const { data } = await this.client.auth.getSession();
+      return data.session?.user.id === userId && this.account === account ? account.role : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Revalidate against Auth and the backend.
+  private async checkAccountRole(): Promise<AccountRole> {
     const version = this.identityVersion;
 
     // No internet: the check can't reach Supabase, so keep using the login and role
@@ -344,6 +387,7 @@ export class AccountsAuthService {
       if (version !== this.identityVersion) throw new Error('Your sign-in session changed. Please try again.');
       this.account = { email: data.user.email || '', role };
       this.profile.profile = { ...this.profile.profile, email: this.account.email };
+      this.roleCheckedAt = Date.now();
       return role;
     } catch (error) {
       // The connection dropped in the middle of the check: keep the saved login
@@ -368,6 +412,7 @@ export class AccountsAuthService {
     }
 
     // Always clear what the app remembers, even if the server could not be reached
+    this.roleCheckedAt = 0;
     this.account = null;
     this.recoveryUserId = null;
     this.pendingAvatar = null;

@@ -51,7 +51,7 @@
       </select>
     </div>
 
-    @if (accountsService.loading) {
+    @if (accountsService.loading && !accountsService.getAccounts().length) {
       <p class="acc-empty" role="status">Loading accounts&hellip;</p>
     } @else if (accountsService.error) {
       <p class="acc-empty" role="alert">{{ accountsService.error }}</p>

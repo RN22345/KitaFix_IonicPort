@@ -22,9 +22,9 @@ export class OverviewPage {
   readonly totalRepairs = this.data.totalRepairs;
   readonly needsReply = this.data.needsReply;
 
-  /** Ionic keeps this page alive between visits, so the numbers are read again on every visit. */
+  /** Ionic keeps this page alive between visits: read the numbers again unless they are under 30 seconds old. */
   ionViewWillEnter(): void {
-    void this.data.load();
+    void this.data.loadIfStale();
   }
 
   async refresh(event: Event): Promise<void> {
