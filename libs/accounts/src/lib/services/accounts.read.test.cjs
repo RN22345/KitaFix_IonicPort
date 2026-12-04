@@ -74,8 +74,9 @@ function pageFor(service) {
   const exports = {};
   class AccountsService {}
   vm.runInNewContext(pageCode, { exports, require: name => name === '@angular/core'
-    ? { Component: () => x => x, inject: token => token === AccountsService ? service : {} }
-    : name === '../../services/accounts' ? { AccountsService } : {} });
+    ? { Component: () => x => x, ViewChild: () => () => {}, signal, inject: token => token === AccountsService ? service : {} }
+    : name === '../../services/accounts' ? { AccountsService }
+    : name === '../../pipes/account-id.pipe' ? { formatAccountId: (_role, no) => no ?? '' } : {} });
   return new exports.AccountsListPage();
 }
 

@@ -1,3 +1,6 @@
+/* Team 1's pages (login, signup, accounts): every class starts with acc- */
+@use '../libs/accounts/src/lib/styles/accounts';
+
 /* Ionic core styles - required by the standalone Ionic components */
 @import '@ionic/angular/css/core.css';
 @import '@ionic/angular/css/normalize.css';
@@ -59,6 +62,9 @@
   --kf-slow: 320ms;
   --kf-font: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
+  /* Native parts (date picker icon, scrollbar) follow the app theme, not the phone's. */
+  color-scheme: light;
+
   --ion-color-primary: #0b5ed7;
   --ion-color-primary-rgb: 11, 94, 215;
   --ion-color-primary-contrast: #ffffff;
@@ -95,6 +101,7 @@
 }
 
 :root.ion-palette-dark {
+  color-scheme: dark;
   --kf-bg: #0b1220;
   --kf-surface: #131c2e;
   --kf-surface-2: #1b263b;
@@ -173,42 +180,346 @@ body {
 }
 
 /* ============================================================================
-   Floating tab bar
+   Top bar of every tab shell (Team 2's app-top-nav, src/app/shell/staff-bar)
    ============================================================================ */
-ion-tab-bar {
-  --background: color-mix(in srgb, var(--kf-surface) 94%, transparent);
-  --border: none;
-  margin: 0 14px 10px;
-  padding: 6px;
+app-top-nav,
+app-staff-bar {
+  display: block;
+  flex: none;
+  position: relative;
+  z-index: 30;
+  font-family: var(--kf-font);
+  padding: calc(env(safe-area-inset-top, 0px) + 0.5rem) 0.8rem 0.3rem;
+}
+
+.kf-bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 0.45rem 0.55rem;
   border: 1px solid var(--kf-line);
-  border-radius: 24px;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--kf-surface) 86%, transparent);
+  backdrop-filter: blur(18px) saturate(1.6);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
   box-shadow: var(--kf-shadow-lift);
-  backdrop-filter: blur(14px) saturate(1.4);
-  -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  animation: kf-drop var(--kf-slow) var(--kf-ease) both;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0 22% auto;
+    height: 2px;
+    border-radius: 2px;
+    background: linear-gradient(90deg, transparent, var(--kf-accent), transparent);
+    opacity: 0.6;
+  }
 }
 
-ion-tab-button {
-  font-weight: 600;
-  font-size: 0.7rem;
-  border-radius: 18px;
-  --padding-top: 8px;
-  --padding-bottom: 8px;
-  --ripple-color: var(--kf-accent-soft);
+.kf-bar__brand,
+.kf-bar__btn,
+.kf-bar__avatar {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
   transition:
-    background var(--kf-fast) var(--kf-ease),
-    transform var(--kf-fast) var(--kf-ease);
+    transform var(--kf-fast) var(--kf-ease),
+    border-color var(--kf-fast);
+
+  &:active {
+    transform: scale(0.9);
+  }
 }
 
-ion-tab-button.tab-selected {
-  background: var(--kf-accent-soft);
+.kf-bar__brand {
+  border: 0;
+  border-radius: 14px;
+  background: var(--kf-on-hero);
+  box-shadow: var(--kf-shadow);
+
+  img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+  }
 }
 
-ion-tab-button:active {
-  transform: scale(0.96);
+.kf-bar__title {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+
+  small {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--kf-accent);
+  }
+  strong {
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
 
-ion-tab-button.tab-selected ion-icon {
-  animation: kf-pop var(--kf-slow) var(--kf-ease);
+.kf-bar__btn {
+  border: 1px solid var(--kf-line);
+  border-radius: 50%;
+  background: var(--kf-surface-2);
+  color: var(--kf-text);
+  font-size: 1.2rem;
+
+  &:hover {
+    border-color: var(--kf-accent);
+  }
+}
+
+.kf-bar__avatar {
+  overflow: hidden;
+  border: 2px solid var(--kf-accent);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+  color: var(--kf-on-hero);
+  font-size: 0.95rem;
+  font-weight: 700;
+
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+
+/* Account menu (opens from the avatar) */
+.kf-menu {
+  padding: 0.4rem;
+  color: var(--kf-text);
+  font-family: var(--kf-font);
+
+  button {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    width: 100%;
+    padding: 0.75rem 0.8rem;
+    border: 0;
+    border-radius: 14px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--kf-fast);
+
+    &:hover {
+      background: var(--kf-surface-2);
+    }
+    &.danger {
+      color: var(--kf-danger);
+    }
+    ion-icon {
+      font-size: 1.15rem;
+    }
+  }
+}
+
+.kf-menu__who {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 0.3rem;
+  padding: 0.6rem 0.8rem 0.7rem;
+  border-bottom: 1px solid var(--kf-line);
+  overflow-wrap: anywhere;
+
+  small {
+    color: var(--kf-muted);
+    font-size: 0.76rem;
+  }
+}
+
+/* Team 1's pages draw their dialogs inside the page, so the two bars around the page
+   step back while one is open (the tab bar would cover the buttons of a bottom sheet). */
+.ion-page:has(
+  .shell .ion-page:not(.ion-page-hidden) :is(.acc-dialog-backdrop, .acc-sheet-backdrop, .acc-viewer-backdrop)
+) {
+  ion-tab-bar {
+    display: none;
+  }
+  :is(app-top-nav, app-staff-bar) {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+}
+
+/* ============================================================================
+   Page frame and title card, for screens that have no design of their own:
+   <div class="kf-page"> <header class="kf-hero"> <p class="kf-hero__eyebrow">
+   <h1> <p class="kf-hero__sub">
+   ============================================================================ */
+.kf-page {
+  max-width: 780px;
+  margin: 0 auto;
+  padding: 0.7rem 1rem 2rem;
+  color: var(--kf-text);
+  font-family: var(--kf-font);
+}
+
+.kf-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  margin: 0 0 1rem;
+  padding: 1.2rem;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(255, 255, 255, 0.22), transparent 45%),
+    radial-gradient(circle at 0 110%, rgba(255, 255, 255, 0.14), transparent 45%),
+    linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+  color: var(--kf-on-hero);
+  box-shadow: var(--kf-shadow-lift);
+  animation: kf-rise var(--kf-slow) var(--kf-ease) both;
+
+  h1 {
+    margin: 0.5rem 0 0;
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+}
+
+.kf-hero__eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.kf-hero__sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.82rem;
+  opacity: 0.88;
+}
+
+/* White pill button inside the title card */
+.kf-hero__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.9rem;
+  padding: 0.6rem 1.05rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--kf-on-hero);
+  color: var(--kf-hero-from);
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--kf-shadow);
+
+  &:active {
+    transform: scale(0.95);
+  }
+}
+
+ion-searchbar.kf-search {
+  --background: var(--kf-surface);
+  --border-radius: 18px;
+  --box-shadow: var(--kf-shadow);
+  --color: var(--kf-text);
+  --placeholder-color: var(--kf-muted);
+  --icon-color: var(--kf-muted);
+  padding: 0 0 0.8rem;
+}
+
+/* Two to six choices in one bar, like the filter tabs of My Repairs */
+ion-segment.kf-segment {
+  --background: var(--kf-surface);
+  padding: 0.3rem;
+  border: 1px solid var(--kf-line);
+  border-radius: 20px;
+  box-shadow: var(--kf-shadow);
+
+  ion-segment-button {
+    --background-checked: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
+    --border-radius: 15px;
+    --border-width: 0;
+    --color: var(--kf-muted);
+    --color-checked: var(--kf-on-hero);
+    --indicator-color: transparent;
+    --indicator-height: 0;
+    --padding-start: 0.3rem;
+    --padding-end: 0.3rem;
+    min-width: 0;
+    min-height: 38px;
+    margin: 0;
+    border-radius: 15px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+}
+
+/* Boxed ion-input, ion-select or ion-textarea with its label inside. Doubled
+   class: Ionic's own rules for these parts are two classes deep. */
+.kf-field.kf-field {
+  --background: transparent;
+  --highlight-height: 0;
+  --padding-start: 0.9rem;
+  --padding-end: 0.9rem;
+  border: 1px solid var(--kf-line);
+  border-radius: 16px;
+  background: var(--kf-surface-2);
+
+  &.has-focus {
+    border-color: var(--kf-accent);
+  }
+}
+
+.kf-page ion-card {
+  margin: 0 0 0.8rem;
+  border: 1px solid var(--kf-line);
+  border-radius: 22px;
+  background: var(--kf-surface);
+  color: var(--kf-text);
+  box-shadow: var(--kf-shadow);
+  font-family: inherit;
+}
+
+.kf-page ion-button,
+.kf-detail ion-button {
+  --border-radius: 12px;
+  --box-shadow: none;
+  font-family: inherit;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 /* ============================================================================
@@ -220,6 +531,12 @@ ion-popover.kf-popover {
   --background: var(--kf-surface);
   --box-shadow: var(--kf-shadow-lift);
   --backdrop-opacity: 0.22;
+}
+
+/* The list an ion-select opens */
+ion-popover.select-popover::part(content) {
+  border: 1px solid var(--kf-line);
+  border-radius: 16px;
 }
 
 ion-popover.kf-popover::part(content) {
@@ -250,9 +567,18 @@ ion-toast {
 }
 
 ion-alert {
-  --border-radius: 22px;
   --background: var(--kf-surface);
   font-family: var(--kf-font);
+
+  /* ion-alert has no --border-radius variable. The doubled class beats Ionic's own rule. */
+  .alert-wrapper.alert-wrapper {
+    border-radius: 22px;
+  }
+  .alert-button.alert-button {
+    font-weight: 600;
+    letter-spacing: 0;
+    text-transform: none;
+  }
 }
 
 /* Severe warning when cancelling a repair */
@@ -492,7 +818,8 @@ ion-toast.kf-toast {
     border-radius: 14px;
   }
   &::part(icon) { font-size: 22px; }
-  &::part(button) { font-weight: 600; }
+  // Ionic gives a button with role 'cancel' its own grey, which cannot be read here.
+  &::part(button) { font-weight: 600; color: #ffffff; }
 }
 
 // Offline: dark navy, red icon and edge

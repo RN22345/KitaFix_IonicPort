@@ -15,7 +15,6 @@ import {
   IonButton,
   IonContent,
   IonDatetime,
-  IonFooter,
   IonHeader,
   IonIcon,
   IonInput,
@@ -52,7 +51,9 @@ import {
   isIssueKey,
   normalizeTime,
   shortRepairId,
+  slotHasStarted,
   timeToMinutes,
+  toLocalIsoDate,
 } from '../../models/repair.model';
 import { estimatePrice, formatCurrency } from '../../pricing/price-estimate';
 import { issueCoveredBy, serviceForIssues, suggestService } from '../../pricing/service-match';
@@ -63,14 +64,6 @@ import {
   notPastDate,
   trimmedRequired,
 } from '../../validation/booking.validators';
-
-/** Local calendar date as YYYY-MM-DD (toISOString() would give the UTC date). */
-function toLocalIsoDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
 
 function tomorrowIsoDate(): string {
   const tomorrow = new Date();
@@ -196,6 +189,13 @@ export class NewBookingPage implements OnInit {
   /** The booking that was just made: shows the success screen. */
   readonly booked = signal<Repair | null>(null);
   readonly locked = computed(() => this.loaded() && this.bookingsLeft() === 0 && !this.booked());
+  /** The shop menu could not load: nothing can be booked until it does. */
+  readonly loadError = computed(() =>
+    this.loaded() && this.services().length === 0
+      ? (this.booking.error() ?? 'The shop has no services open for booking right now.')
+      : null,
+  );
+  readonly retrying = signal(false);
 
   readonly minDate = toLocalIsoDate(new Date());
   readonly saving = signal(false);
@@ -439,6 +439,18 @@ export class NewBookingPage implements OnInit {
     });
   }
 
+  /** Ionic keeps this page alive between visits: pick up menu and price changes. */
+  ionViewWillEnter(): void {
+    if (this.loaded()) void this.booking.loadPickers().catch(() => undefined);
+  }
+
+  async retryLoad(): Promise<void> {
+    this.retrying.set(true);
+    await this.booking.retryLoad();
+    this.retrying.set(false);
+    await this.loadSlots();
+  }
+
   async ngOnInit(): Promise<void> {
     void this.deviceCatalog.load();
     await this.booking.ensureLoaded();
@@ -500,22 +512,17 @@ export class NewBookingPage implements OnInit {
     return this.takenSet().has(slot);
   }
 
-  /** Today's hours that have already started cannot be booked. */
   isPast(slot: string): boolean {
-    if (this.values().booking_date !== toLocalIsoDate(new Date())) {
-      return false;
-    }
-    const now = new Date();
-    return timeToMinutes(slot) <= now.getHours() * 60 + now.getMinutes();
+    return slotHasStarted(this.values().booking_date, slot);
   }
 
   isUnavailable(slot: string): boolean {
     return this.isTaken(slot) || this.isPast(slot);
   }
 
+  /** Errors wait for Next: leaving a field half done is not a mistake yet. */
   isInvalid(controlName: keyof typeof this.form.controls): boolean {
-    const control = this.form.controls[controlName];
-    return control.invalid && (control.touched || this.showErrors());
+    return this.showErrors() && this.form.controls[controlName].invalid;
   }
 
   /** The device is filled in but not in the list (and "Not in the list" is not ticked). */
@@ -610,6 +617,11 @@ export class NewBookingPage implements OnInit {
   toggleManualDevice(): void {
     this.manualDevice.update((value) => !value);
     this.activeField.set(null);
+  }
+
+  /** The button in the "isn't in our list" error: keep what was typed. */
+  useAsTyped(): void {
+    this.manualDevice.set(true);
   }
 
   openList(field: 'brand' | 'model', event?: Event): void {
@@ -764,17 +776,23 @@ export class NewBookingPage implements OnInit {
       return;
     }
 
+    // Another day or branch was picked meanwhile: that request fills the clock.
+    const isLatest = () =>
+      this.form.controls.booking_date.value === date && this.form.controls.location.value === location;
+
     this.loadingSlots.set(true);
     try {
-      this.takenSlots.set(await this.booking.takenSlots(location, date));
+      const taken = await this.booking.takenSlots(location, date);
+      if (!isLatest()) return;
+      this.takenSlots.set(taken);
       const chosen = normalizeTime(this.form.controls.booking_time.value);
       if (chosen && !this.freeSlots().includes(chosen)) {
         this.form.controls.booking_time.setValue('');
       }
     } catch (error) {
-      await this.showToast(bookingErrorMessage(error), 'danger');
+      if (isLatest()) await this.showToast(bookingErrorMessage(error), 'danger');
     } finally {
-      this.loadingSlots.set(false);
+      if (isLatest()) this.loadingSlots.set(false);
     }
   }
 

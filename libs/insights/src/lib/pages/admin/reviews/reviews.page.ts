@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { AlertController, IonButton, IonIcon, IonLabel, IonSearchbar, IonSegment, IonSegmentButton, IonTextarea, ToastController } from '@ionic/angular';
 import { AdminInsightsService } from '../../../services/admin-insights.service';
 import { AdminReview } from '../../../models/admin.model';
-import { ReviewRuleError, starText } from '../../../models/review.model';
+import { ReviewRuleError, localDay, starText } from '../../../models/review.model';
 
 @Component({
   selector: 'app-insights-reviews-view',
@@ -17,6 +17,9 @@ export class AdminReviewsPage {
   private readonly toasts = inject(ToastController);
 
   readonly error = this.data.error;
+  readonly loading = this.data.loading;
+  readonly day = localDay;
+  readonly allCount = computed(() => this.data.reviews().length);
   readonly summary = this.data.summary;
   readonly needsReply = this.data.needsReply;
   readonly stars = starText;
@@ -32,10 +35,6 @@ export class AdminReviewsPage {
       .filter((r) => (f === 'all' ? true : r.rating === Number(f)))
       .filter((r) => !term || `${r.customerName} ${r.comment ?? ''} ${r.device} ${r.location}`.toLowerCase().includes(term));
   });
-
-  constructor() {
-    void this.data.load();
-  }
 
   initials(name: string): string {
     return name.replace(/[^\p{L}\s]/gu, '').split(' ').filter(Boolean).slice(0, 2).map((p) => p[0]?.toUpperCase() ?? '').join('');

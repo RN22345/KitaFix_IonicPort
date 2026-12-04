@@ -1,5 +1,9 @@
 import { Tone } from './repair.model';
 
+/**
+ * REMOVE-CANDIDATE 2 (docs/Removal_Candidates.md): the customer rank counts completed repairs, but
+ * no price, booking limit or staff screen uses it.
+ */
 export type RankKey = 'member' | 'established' | 'elite';
 
 export interface RankTier {

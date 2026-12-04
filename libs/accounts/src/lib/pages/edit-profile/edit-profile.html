@@ -8,9 +8,6 @@
     <p class="acc-subtitle">Update your personal information.</p>
 
     <form class="acc-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <small ce class="acc-hint">
-        Maximum image file size: 12 MB.
-      </small>
       <!-- Profile picture -->
       <div class="acc-avatar">
         <div class="acc-avatar__img">
@@ -23,11 +20,12 @@
         <button type="button" class="acc-avatar__btn" (click)="fileInput.click()" aria-label="Change profile picture">
           <ion-icon name="camera-outline"></ion-icon>
         </button>
-        <input #fileInput type="file" accept="image/*" hidden (change)="onPhotoSelected($event)" />
+        <input #fileInput type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="crop.choose($event)" />
       </div>
       @if (photoPreview()) {
         <button type="button" class="acc-link-btn" (click)="onRemovePhoto()">Remove photo</button>
       }
+      <small class="acc-hint">JPG, PNG or WebP, 12 MB or smaller.</small>
 
       <div class="acc-row">
         <div class="acc-field">
@@ -123,35 +121,7 @@
     </form>
   </main>
 
-  <!-- Crop box: the user moves and zooms the picture inside a square -->
-  @if (cropSrc()) {
-    <div slot="fixed" class="acc-dialog-backdrop">
-      <div class="acc-dialog" role="dialog" aria-modal="true">
-        <h2>Adjust photo</h2>
-        <p>Drag the picture to move it. Use the slider to zoom.</p>
-
-        <div class="acc-crop" [style.width.px]="cropBox" [style.height.px]="cropBox"
-             (pointerdown)="onCropPointerDown($event)"
-             (pointermove)="onCropPointerMove($event)"
-             (pointerup)="onCropPointerUp()"
-             (pointercancel)="onCropPointerUp()">
-          <img class="acc-crop__img" [src]="cropSrc()" alt="Photo to crop" draggable="false"
-               [style.width.px]="naturalW() * scale()" [style.height.px]="naturalH() * scale()"
-               [style.left.px]="offsetX()" [style.top.px]="offsetY()" />
-          <!-- The circle shows how the picture will look as an avatar -->
-          <div class="acc-crop__circle"></div>
-        </div>
-
-        <input class="acc-crop__zoom" type="range" min="1" max="3" step="0.01"
-               [value]="zoom()" (input)="onZoomChange($event)" aria-label="Zoom" />
-
-        <div class="acc-dialog__actions">
-          <button type="button" class="acc-btn acc-btn--outline" (click)="closeCropper()">Cancel</button>
-          <button type="button" class="acc-btn" (click)="applyCrop()">Use photo</button>
-        </div>
-      </div>
-    </div>
-  }
+  <acc-photo-crop slot="fixed" #crop (cropped)="setPhoto($event)" (failed)="saveError.set($event)"></acc-photo-crop>
 
   <!-- "Save changes?" confirm box -->
   @if (showConfirm) {

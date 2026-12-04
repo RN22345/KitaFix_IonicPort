@@ -1,48 +1,55 @@
-<ion-header>
-  <ion-toolbar color="primary"><ion-title>Service Catalog</ion-title></ion-toolbar>
-  <ion-toolbar class="header-search-toolbar">
-    <ion-searchbar
-      placeholder="Search service name or description"
-      [value]="search()"
-      (ionInput)="setSearch($event)"
-    ></ion-searchbar>
-  </ion-toolbar>
-</ion-header>
-<ion-content class="ion-padding">
+<ion-content>
   <ion-refresher slot="fixed" (ionRefresh)="refresh($event)">
     <ion-refresher-content></ion-refresher-content>
   </ion-refresher>
 
-  @if (error(); as message) {
-    <ion-note color="danger">{{ message }}</ion-note>
-  }
+  <div class="kf-page">
+    <header class="kf-hero">
+      <p class="kf-hero__eyebrow"><ion-icon name="pricetag-outline"></ion-icon> Shop</p>
+      <h1>Services</h1>
+      <p class="kf-hero__sub">What customers can book, and what it costs.</p>
+      <button type="button" class="kf-hero__btn" (click)="openForm(null)">
+        <ion-icon name="add-outline"></ion-icon> Add service
+      </button>
+    </header>
 
-  @if (loading()) {
-    <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
-  } @else {
-    @for (service of filteredServices(); track service.id) {
-      <ion-card [class.off]="!service.active">
-        <ion-card-content>
-          <div class="head">
-            <strong>{{ service.name }}</strong>
-            <span class="price">{{ currency }}{{ service.base_price }}</span>
-          </div>
-          <ion-note>{{ service.description || 'No description' }}</ion-note>
-          <div class="actions">
-            <ion-toggle
-              [checked]="service.active"
-              (ionChange)="toggle(service, $event)"
-            >{{ service.active ? 'Active' : 'Inactive' }}</ion-toggle>
-            <ion-button size="small" fill="outline" (click)="openForm(service)">Edit</ion-button>
-          </div>
-        </ion-card-content>
-      </ion-card>
-    } @empty {
-      <p class="empty">{{ search().trim() ? 'No services match your search.' : 'No services yet. Tap + to add one.' }}</p>
+    <ion-searchbar
+      class="kf-search"
+      placeholder="Search services"
+      [value]="search()"
+      (ionInput)="setSearch($event)"
+    ></ion-searchbar>
+
+    @if (error(); as message) {
+      <p class="notice" role="alert">{{ message }}</p>
     }
-  }
 
-  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
-    <ion-fab-button (click)="openForm(null)"><ion-icon name="add-circle-outline"></ion-icon></ion-fab-button>
-  </ion-fab>
+    @if (loading() && services().length === 0) {
+      <div class="center"><ion-spinner name="crescent"></ion-spinner></div>
+    } @else {
+      @for (service of filteredServices(); track service.id) {
+        <ion-card>
+          <ion-card-content>
+            <div class="head" [class.off]="!service.active">
+              <strong>{{ service.name }}</strong>
+              <span class="price">{{ price(service.base_price) }}</span>
+            </div>
+            <ion-note [class.off]="!service.active">{{ service.description || 'No description' }}</ion-note>
+            <div class="actions">
+              <ion-toggle
+                labelPlacement="end"
+                [checked]="service.active"
+                (ionChange)="toggle(service, $event)"
+              >{{ service.active ? 'Active' : 'Inactive' }}</ion-toggle>
+              <ion-button size="small" fill="outline" (click)="openForm(service)">Edit</ion-button>
+            </div>
+          </ion-card-content>
+        </ion-card>
+      } @empty {
+        @if (!error()) {
+          <p class="empty">{{ search().trim() ? 'No services match your search.' : 'No services yet. Add the first one.' }}</p>
+        }
+      }
+    }
+  </div>
 </ion-content>

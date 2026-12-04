@@ -1,12 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
-  AlertController, IonButton, IonCard, IonCardContent, IonContent, IonFab, IonFabButton,
-  IonHeader, IonIcon,   IonNote, IonRefresher, IonRefresherContent, IonSearchbar, IonSpinner, IonTitle,
-  IonToggle, IonToolbar, ToastController,
+  AlertController, IonButton, IonCard, IonCardContent, IonContent, IonIcon, IonNote, IonRefresher,
+  IonRefresherContent, IonSearchbar, IonSpinner, IonToggle, ToastController,
 } from '@ionic/angular';
+import { formatCurrency } from '@kitafix/booking';
 import { REPAIR_OPS_CONFIG } from '../../data-access/config';
 import { repairOpsErrorMessage } from '../../models/repair-ops-error';
-import { ServiceInput, ServiceItem } from '../../models/repair-ops.model';
+import { ServiceInput, ServiceItem, serviceInputProblem } from '../../models/repair-ops.model';
 import { ServiceCatalogService } from '../../services/service-catalog.service';
 
 /** Screen 3 - Service Catalog: add, edit, turn a service on or off. */
@@ -14,13 +14,13 @@ import { ServiceCatalogService } from '../../services/service-catalog.service';
   selector: 'app-service-catalog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IonButton, IonCard, IonCardContent, IonContent, IonFab, IonFabButton, IonHeader, IonIcon,
-    IonNote, IonRefresher, IonRefresherContent, IonSearchbar, IonSpinner, IonTitle, IonToggle, IonToolbar,
+    IonButton, IonCard, IonCardContent, IonContent, IonIcon, IonNote, IonRefresher, IonRefresherContent,
+    IonSearchbar, IonSpinner, IonToggle,
   ],
   templateUrl: './service-catalog.page.html',
-  styleUrl: './service-catalog.page.scss',
+  styleUrl: '../repair-ops.shared.scss',
 })
-export class ServiceCatalogPage implements OnInit {
+export class ServiceCatalogPage {
   private readonly catalog = inject(ServiceCatalogService);
   private readonly alerts = inject(AlertController);
   private readonly toasts = inject(ToastController);
@@ -28,7 +28,7 @@ export class ServiceCatalogPage implements OnInit {
   readonly services = this.catalog.services;
   readonly loading = this.catalog.loading;
   readonly error = this.catalog.error;
-  readonly currency = inject(REPAIR_OPS_CONFIG).currency;
+  private readonly currency = inject(REPAIR_OPS_CONFIG).currency;
   readonly search = signal('');
   readonly filteredServices = computed(() => {
     const query = this.search().trim().toLocaleLowerCase();
@@ -39,8 +39,12 @@ export class ServiceCatalogPage implements OnInit {
     ));
   });
 
-  ngOnInit(): void {
+  ionViewWillEnter(): void {
     void this.catalog.load();
+  }
+
+  price(amount: number): string {
+    return formatCurrency(amount, this.currency);
   }
 
   async refresh(event: Event): Promise<void> {
@@ -68,6 +72,16 @@ export class ServiceCatalogPage implements OnInit {
 
   /** Add (service = null) or edit. Required: name, description, price and status. */
   async openForm(service: ServiceItem | null): Promise<void> {
+    const read = (values: Record<string, unknown>, active = true): ServiceInput => {
+      const price = String(values['price'] ?? '').trim();
+      return {
+        name: String(values['name'] ?? '').trim(),
+        description: String(values['description'] ?? '').trim(),
+        // An empty box is not a free service: Number('') is 0.
+        base_price: price === '' ? NaN : Number(price),
+        active,
+      };
+    };
     const alert = await this.alerts.create({
       header: service ? 'Edit service' : 'Add service',
       inputs: [
@@ -75,7 +89,19 @@ export class ServiceCatalogPage implements OnInit {
         { name: 'description', type: 'textarea', placeholder: 'Description *', value: service?.description ?? '' },
         { name: 'price', type: 'number', placeholder: 'Price *', min: 0, value: service?.base_price ?? '' },
       ],
-      buttons: [{ text: 'Cancel', role: 'cancel' }, { text: 'Save', role: 'confirm' }],
+      buttons: [
+        { text: 'Cancel', role: 'cancel' },
+        {
+          text: 'Save',
+          role: 'confirm',
+          // Returning false keeps the form open, with what was typed still in it.
+          handler: (values) => {
+            const problem = serviceInputProblem(read(values));
+            if (problem) void this.say(problem, true);
+            return !problem;
+          },
+        },
+      ],
     });
     await alert.present();
     const { role, data } = await alert.onDidDismiss();
@@ -93,12 +119,7 @@ export class ServiceCatalogPage implements OnInit {
     const { role: statusRole, data: statusData } = await statusAlert.onDidDismiss();
     if (statusRole !== 'confirm' || (statusData?.values !== 'active' && statusData?.values !== 'inactive')) return;
 
-    const input: ServiceInput = {
-      name: String(data.values.name ?? ''),
-      description: String(data.values.description ?? '').trim(),
-      base_price: Number(data.values.price),
-      active: statusData.values === 'active',
-    };
+    const input = read(data.values, statusData.values === 'active');
     try {
       if (service) await this.catalog.edit(service.id, input);
       else await this.catalog.add(input);
@@ -110,7 +131,7 @@ export class ServiceCatalogPage implements OnInit {
 
   private async say(message: string, isError = false): Promise<void> {
     const toast = await this.toasts.create({
-      message, duration: 2500, color: isError ? 'danger' : 'success', position: 'bottom',
+      message, duration: 2500, color: isError ? 'danger' : 'success', position: 'top',
     });
     await toast.present();
   }

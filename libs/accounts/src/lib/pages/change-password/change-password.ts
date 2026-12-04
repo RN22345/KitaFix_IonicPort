@@ -8,7 +8,6 @@ import { getPasswordRules, passwordPolicy, passwordsMatch } from '../../validato
 @Component({
   selector: 'app-change-password',
   templateUrl: './change-password.html',
-  styleUrl: '../../styles/accounts.scss',
   standalone: true,
   imports: [IonContent, IonIcon, RouterLink, ReactiveFormsModule],
 })

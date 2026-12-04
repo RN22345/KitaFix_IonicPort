@@ -31,6 +31,8 @@ export function mapAdminAccount(row: Record<string, unknown>): AdminAccount {
 @Injectable({ providedIn: 'root' })
 export class AccountsService {
   // Static role descriptions; account identities and assignments come only from the RPC.
+  // REMOVE-CANDIDATE 6 (docs/Removal_Candidates.md): text only. "Register devices" and "Manage technicians"
+  // have no screen, and only an admin can change a repair's status.
   private roles: RoleInfo[] = [
     {
       key: 'admin',

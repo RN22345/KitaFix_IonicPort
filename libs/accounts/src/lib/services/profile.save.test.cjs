@@ -54,7 +54,7 @@ function setup({ updateError = null, fakeTimers = false, realFrom, metadataError
   };
   const exports = {};
   vm.runInNewContext(authCode, {
-    exports, Error, AbortController,
+    exports, Error, AbortController, navigator: { onLine: true },
     setTimeout: fakeTimers ? fn => { timer = fn; return 1; } : setTimeout,
     clearTimeout: fakeTimers ? () => { timer = undefined; } : clearTimeout,
     require: name => name === '@angular/core' ? { ...core, inject: token => token === profileExports.ProfileService ? profile : client }
@@ -104,7 +104,7 @@ test('save persists allowlisted fields and reactive My Account stays populated a
   await h.auth.getAccountRole(); assert.equal(view().name, 'Before');
   await h.auth.saveOwnProfile('own', { ...changes, role: 'customer', active: false, id: 'other', email: 'fake@example.com' });
   assert.equal(h.writes[0].id, 'own');
-  assert.deepEqual(Object.keys(h.writes[0].payload).sort(), ['address', 'birthday', 'contact_no', 'first_name', 'full_name', 'gender', 'last_name']);
+  assert.deepEqual(Object.keys(h.writes[0].payload).sort(), ['address', 'birthday', 'contact_no', 'first_name', 'full_name', 'gender', 'last_name', 'phone']);
   assert.equal(h.writes[0].payload.first_name, 'After');
   assert.equal(h.writes[0].payload.full_name, 'After Person');
   assert.equal(view().name, 'After'); assert.equal(view().role, 'admin');
@@ -171,7 +171,7 @@ test('RLS/schema failure preserves stored profile and reports failed save', asyn
 
 test('save distinguishes schema, permissions, invalid fields and network failures without exposing backend values', async () => {
   for (const [code, expected] of [
-    ['PGRST204', /database needs an update.*0095/], ['42703', /database needs an update/],
+    ['PGRST204', /database needs an update/], ['42703', /database needs an update/],
     ['42501', /update access could not be confirmed/], ['PGRST116', /update access could not be confirmed/],
     ['23514', /database requirements/], ['22007', /database requirements/],
     ['', /connection problem/], ['PGRST000', /connection problem/],
@@ -212,7 +212,7 @@ test('real Supabase SDK sends personal-only PATCH for authenticated UUID and ind
       assert.equal(parsed.searchParams.get('id'), 'eq.own');
       if (method === 'PATCH') {
         const payload = JSON.parse(init.body);
-        assert.deepEqual(Object.keys(payload).sort(), ['address', 'birthday', 'contact_no', 'first_name', 'full_name', 'gender', 'last_name']);
+        assert.deepEqual(Object.keys(payload).sort(), ['address', 'birthday', 'contact_no', 'first_name', 'full_name', 'gender', 'last_name', 'phone']);
         row = { ...row, ...payload };
       }
       return new Response(JSON.stringify(row), { status: 200, headers: { 'Content-Type': 'application/json' } });

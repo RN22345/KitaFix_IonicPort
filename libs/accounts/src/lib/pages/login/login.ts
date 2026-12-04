@@ -20,7 +20,6 @@ import { timeLoginStage } from '../../services/login-timing';
   selector: 'app-login',
   standalone: true,
   templateUrl: './login.html',
-  styleUrl: './login.scss',
   imports: [
     IonContent,
     IonIcon,

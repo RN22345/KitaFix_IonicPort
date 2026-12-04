@@ -22,7 +22,6 @@ import {
   selector: 'app-verify-email',
   standalone: true,
   templateUrl: './verify-email.html',
-  styleUrl: './verify-email.scss',
   imports: [
     IonContent,
     IonIcon,

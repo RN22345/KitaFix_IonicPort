@@ -13,7 +13,6 @@ import { AccountIdPipe, formatAccountId } from '../../pipes/account-id.pipe';
 @Component({
   selector: 'app-accounts-list',
   templateUrl: './accounts-list.html',
-  styleUrl: '../../styles/accounts.scss',
   standalone: true,
   imports: [
     IonContent,

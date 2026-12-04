@@ -28,7 +28,8 @@ export class NetworkService {
     });
   }
 
-  private async goOffline() {
+  // Also called when a page could not be opened without a connection (src/app/app.config.ts)
+  async goOffline() {
     this.online.set(false);
     if (this.offlineToast) return; // already showing
 

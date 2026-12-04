@@ -7,7 +7,7 @@ const code = ts.transpileModule(fs.readFileSync(__dirname + '/verify-email.ts', 
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, experimentalDecorators: true },
 }).outputText;
 function setup(purpose = 'signup') {
-  let now = 1000000, marks = 0, calls = [], action = async () => {}, profile = async () => 'customer';
+  let now = 1000000, marks = 0, calls = [], action = async () => {}, logout = async () => {};
   const intervals = new Map(), deadlines = new Map(), listeners = new Map(); let next = 0;
   const history = { state: { email: 'test@example.com', purpose, sentAt: now }, replaceState(state) { this.state = state; } };
   const host = { addEventListener(name, fn) { listeners.set(name, fn); }, removeEventListener(name) { listeners.delete(name); }, visibilityState: 'visible' };
@@ -15,7 +15,7 @@ function setup(purpose = 'signup') {
   const auth = {
     async verifySignupCode() { calls.push('signup'); await action(); },
     async verifyResetCode() { calls.push('reset'); await action(); },
-    async getAccountRole() { calls.push('profile'); return profile(); },
+    async logout() { calls.push('logout'); return logout(); },
     async resendSignupCode() { calls.push('resend-signup'); await action(); },
     async sendResetCode() { calls.push('resend-reset'); await action(); },
   };
@@ -29,13 +29,13 @@ function setup(purpose = 'signup') {
       if (name === '@angular/core') return { Component: () => x => x, ViewChildren: () => () => {}, NgZone: Zone, ChangeDetectorRef: Detector,
         inject: token => token === Router ? router : token === Auth ? auth : token === Zone ? { run: fn => fn() } : { markForCheck() { marks++; } } };
       if (name === '@angular/router') return { Router };
-      if (name.endsWith('accounts-auth')) return { AccountsAuthService: Auth, authMessage: e => e.message, accountLoginDestination: () => '/accounts-my-account' };
+      if (name.endsWith('accounts-auth')) return { AccountsAuthService: Auth, authMessage: e => e.message };
       return {};
     },
   });
   const create = () => { const p = new exports.VerifyEmailPage(); p.ionViewWillEnter(); return p; };
   return { create, history, calls, intervals, deadlines, listeners, get marks() { return marks; },
-    action(fn) { action = fn; }, profile(fn) { profile = fn; },
+    action(fn) { action = fn; }, logout(fn) { logout = fn; },
     advance(ms) { now += ms; for (const fn of intervals.values()) fn(); },
     timeout() { for (const fn of [...deadlines.values()]) fn(); },
     resume() { listeners.get('visibilitychange')?.(); },
@@ -57,7 +57,7 @@ test('signup and recovery success follow separate flows and cannot be submitted 
   for (const purpose of ['signup', 'reset']) {
     const h = setup(purpose); const p = h.create(); p.digits = [...'123456'];
     await p.verify(); await p.verify();
-    assert.deepEqual(h.calls, purpose === 'signup' ? ['signup', 'profile', '/accounts-my-account'] : ['reset', '/accounts-reset-password']);
+    assert.deepEqual(h.calls, purpose === 'signup' ? ['signup', 'logout', '/accounts-login'] : ['reset', '/accounts-reset-password']);
     assert.equal(p.busy, false);
   }
 });
@@ -75,16 +75,16 @@ test('resend failure preserves deadlines and digits; successful resend alone res
   h.action(async () => {}); await p.resend(); assert.equal(p.remaining, 600); assert.equal(p.resendWait, 60);
   assert.equal(p.digits.join(''), ''); assert.ok(h.history.state.expiresAt > expiry);
 });
-test('OTP and profile timeouts release busy and late responses cannot navigate or start another request', async () => {
-  for (const stage of ['otp', 'profile']) {
+test('OTP and logout timeouts release busy and late responses cannot navigate or start another request', async () => {
+  for (const stage of ['otp', 'logout']) {
     const h = setup(); const p = h.create(); p.digits = [...'123456']; let resolve;
     const delayed = () => new Promise(r => { resolve = r; });
-    if (stage === 'otp') h.action(delayed); else h.profile(delayed);
+    if (stage === 'otp') h.action(delayed); else h.logout(delayed);
     const pending = p.verify(); for (let i = 0; i < 8; i++) await Promise.resolve();
     h.timeout(); await pending; assert.equal(p.busy, false); assert.match(p.error, /timed out/);
     const count = h.calls.length; await p.verify(); assert.equal(h.calls.length, count);
-    resolve('customer'); for (let i = 0; i < 10; i++) await Promise.resolve();
-    assert.ok(!h.calls.includes('/accounts-my-account')); assert.equal(p.digits.join(''), '123456');
+    resolve(); for (let i = 0; i < 10; i++) await Promise.resolve();
+    assert.ok(!h.calls.includes('/accounts-login')); assert.equal(p.digits.join(''), '123456');
   }
 });
 test('late resend does not extend deadlines; leaving pending verification suppresses navigation', async () => {
@@ -95,5 +95,5 @@ test('late resend does not extend deadlines; leaving pending verification suppre
   assert.equal(h.history.state.expiresAt, expiry);
   p.digits = [...'123456']; const verify = p.verify(); p.ionViewWillLeave(); await verify; resolve();
   for (let i = 0; i < 8; i++) await Promise.resolve();
-  assert.ok(!h.calls.includes('profile')); assert.equal(p.busy, false); assert.equal(h.deadlines.size, 0);
+  assert.ok(!h.calls.includes('logout')); assert.equal(p.busy, false); assert.equal(h.deadlines.size, 0);
 });

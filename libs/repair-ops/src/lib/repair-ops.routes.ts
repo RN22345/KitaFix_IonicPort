@@ -1,9 +1,14 @@
 import { Routes } from '@angular/router';
 import { adminOnlyGuard } from './guards/admin-only.guard';
 
-/** Team 3-owned routes; open the Admin Portal when entering the module root. */
+/**
+ * Team 3-owned routes, shown inside the technician tabs (/ops) and the admin tabs (/admin).
+ * The module root opens the queue: both roles have it.
+ * REMOVE-CANDIDATE 5 (docs/Removal_Candidates.md): admin-portal repeats Team 4's
+ * Overview and the queue. It has no tab any more; the address still works.
+ */
 export const REPAIR_OPS_ROUTES: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'admin-portal' },
+  { path: '', pathMatch: 'full', redirectTo: 'repair-queue' },
   {
     path: 'admin-portal',
     canActivate: [adminOnlyGuard],

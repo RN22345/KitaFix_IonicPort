@@ -11,7 +11,6 @@ import { ClipboardService } from '../../services/clipboard';
 @Component({
   selector: 'app-account-profile',
   templateUrl: './account-profile.html',
-  styleUrl: '../../styles/accounts.scss',
   standalone: true,
   imports: [IonContent, IonIcon, IonSpinner, DatePipe, AccountIdPipe],
 })
@@ -87,7 +86,7 @@ export class AccountProfilePage {
   }
 
   goBack() {
-    this.router.navigate(['/accounts-list']);
+    this.router.navigate(['/admin/accounts']);
   }
 
   // "Change role" button

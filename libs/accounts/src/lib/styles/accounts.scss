@@ -1,52 +1,36 @@
 // ─────────────────────────────────────────────
-// KitaFix · Accounts shared styles
-// Usage in a page scss:  @use '../../styles/accounts' as *;
+// KitaFix · Accounts styles (Team 1)
+// Loaded once, from src/global.scss. Every class starts with acc-.
+// Colours are the app's shared --kf-* tokens, so light and dark both work.
 // ─────────────────────────────────────────────
 
-// Brand tokens (from moodboard)
-$blue:        #0B5ED7;
-$blue-light:  #2E7DFF;
-$green:       #00C896;
-$green-light: #7EE787;
-// Raw values, for rgba() tints and shadows (SCSS needs real colours there).
-$ink-raw:     #0F172A;
+$blue:      var(--kf-accent);
+$green:     var(--kf-green);
+$tint:      var(--kf-accent-soft);
+$ink:       var(--kf-text);
+$muted:     var(--kf-muted);
+$border:    var(--kf-line);
+$surface:   var(--kf-surface);
+$surface-2: var(--kf-surface-2);
+$danger:    var(--kf-danger);
 
-// Themeable tokens. Fallbacks = the original values, so these pages look the
-// same everywhere; the customer tab shell (src/app/tabs) sets --acc-* to the
-// app's --kf-* theme so My Account / Edit profile / Change password match it.
-// (Short local names, set once on :host below, keep the compiled CSS small:
-// every page includes this whole sheet.)
-$tint:        var(--_t);
-$ink:         var(--_i);
-$muted:       var(--_m);
-$border:      var(--_b);
-$surface:     var(--_s);
-$surface-2:   var(--_s2);
-$danger:      #E5484D;
-
-$gradient: linear-gradient(135deg, $blue 0%, $green 100%);
+$gradient: linear-gradient(135deg, var(--kf-hero-from), var(--kf-hero-to));
 $radius:   14px;
 
-:host {
-  --_t: var(--acc-tint, #E6F1FF);
-  --_i: var(--acc-ink, #0F172A);
-  --_m: var(--acc-muted, #64748B);
-  --_b: var(--acc-border, #DCE6F5);
-  --_s: var(--acc-surface, #fff);
-  --_s2: var(--acc-surface-2, #F8FAFF);
-  display: block;
-  font-family: 'Poppins', sans-serif;
-  color: $ink;
+// A colour at some strength (works with tokens, unlike rgba())
+@function soft($color, $percent) {
+  @return color-mix(in srgb, #{$color} $percent, transparent);
 }
 
 .acc-content {
-  --background: var(--acc-bg, #fff);
-  --color: #{$ink}; // text colour for everything inside the page
-}
-
-.acc-content--soft {
-  --background: var(--acc-bg, #F5F8FF);
+  --background: var(--kf-bg);
   --color: #{$ink};
+  font-family: var(--kf-font);
+
+  button,
+  a,
+  select,
+  input[type='checkbox'] { -webkit-tap-highlight-color: transparent; }
 }
 
 // ── Page shell + corner decoration ──────────
@@ -57,7 +41,7 @@ $radius:   14px;
   min-height: 100%;
   max-width: 420px;
   margin: 0 auto;
-  padding: calc(28px + env(safe-area-inset-top, 0px)) 24px 140px;
+  padding: calc(28px + env(safe-area-inset-top, 0px)) 20px 140px;
   box-sizing: border-box;
 
   > * { position: relative; z-index: 1; }
@@ -76,8 +60,8 @@ $radius:   14px;
   &::before {
     top: 0;
     background-image:
-      linear-gradient(135deg, rgba($blue-light, 0.35) 50%, transparent 50%),
-      linear-gradient(225deg, $green-light 50%, transparent 50%);
+      linear-gradient(135deg, soft($blue, 30%) 50%, transparent 50%),
+      linear-gradient(225deg, soft($green, 45%) 50%, transparent 50%);
     background-position: top left, top right;
     background-size: 90px 90px, 130px 80px;
   }
@@ -85,8 +69,8 @@ $radius:   14px;
   &::after {
     bottom: 0;
     background-image:
-      linear-gradient(45deg, $green 50%, transparent 50%),
-      linear-gradient(315deg, $blue 50%, transparent 50%);
+      linear-gradient(45deg, soft($green, 60%) 50%, transparent 50%),
+      linear-gradient(315deg, soft($blue, 60%) 50%, transparent 50%);
     background-position: bottom left, bottom right;
     background-size: 120px 110px, 70px 130px;
   }
@@ -105,15 +89,11 @@ $radius:   14px;
     width: 100%;
     max-width: 240px;
     height: auto;
+    border-radius: 24px;
+    background: var(--kf-on-hero);
+    box-shadow: var(--kf-shadow);
   }
 
-  // K icon only
-  &__icon {
-    display: block;
-    width: 72px;
-    height: 72px;
-    object-fit: contain;
-  }
 }
 
 // ── Back button ─────────────────────────────
@@ -208,9 +188,9 @@ $radius:   14px;
   > ion-icon { flex: none; font-size: 19px; color: $muted; }
 
   &:focus-within {
-    border-color: $blue-light;
+    border-color: $blue;
     background: $surface;
-    box-shadow: 0 0 0 4px rgba($blue-light, 0.14);
+    box-shadow: 0 0 0 4px soft($blue, 14%);
 
     > ion-icon:first-child { color: $blue; }
   }
@@ -232,16 +212,17 @@ $radius:   14px;
     font-size: 14px;
     color: $ink;
 
-    &::placeholder { color: #94A3B8; }
+    &::placeholder { color: $muted; }
   }
 
   select {
+    color-scheme: inherit;
     appearance: none;
     -webkit-appearance: none;
     padding-right: 20px;
     cursor: pointer;
 
-    &:invalid { color: #94A3B8; }
+    &:invalid { color: $muted; }
   }
 
   &__chevron {
@@ -289,7 +270,7 @@ $radius:   14px;
   gap: 8px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: rgba($danger, 0.08);
+  background: soft($danger, 8%);
   color: $danger;
   font-size: 13px;
   line-height: 1.5;
@@ -332,18 +313,18 @@ $radius:   14px;
   border: 0;
   border-radius: $radius;
   background: $gradient;
-  color: #fff;
+  color: var(--kf-on-hero);
   font: inherit;
   font-size: 15px;
   font-weight: 600;
-  box-shadow: 0 10px 22px rgba($blue, 0.25);
+  box-shadow: 0 10px 22px soft($blue, 25%);
   cursor: pointer;
   transition: transform 0.1s, opacity 0.15s;
 
   &:active:not(:disabled) { transform: scale(0.985); }
   &:disabled { opacity: 0.55; box-shadow: none; cursor: not-allowed; }
 
-  ion-spinner { width: 20px; height: 20px; color: #fff; }
+  ion-spinner { width: 20px; height: 20px; color: var(--kf-on-hero); }
 }
 
 .acc-link {
@@ -387,7 +368,7 @@ $radius:   14px;
     border-radius: 50%;
     overflow: hidden;
     background: $tint;
-    color: $blue-light;
+    color: $blue;
     font-size: 44px;
 
     img { width: 100%; height: 100%; object-fit: cover; }
@@ -404,7 +385,7 @@ $radius:   14px;
     border: 3px solid $surface;
     border-radius: 50%;
     background: $gradient;
-    color: #fff;
+    color: var(--kf-on-hero);
     font-size: 15px;
     cursor: pointer;
   }
@@ -431,11 +412,11 @@ $radius:   14px;
     transition: border-color 0.15s, box-shadow 0.15s;
 
     &:focus {
-      border-color: $blue-light;
+      border-color: $blue;
       background: $surface;
-      box-shadow: 0 0 0 4px rgba($blue-light, 0.14);
+      box-shadow: 0 0 0 4px soft($blue, 14%);
     }
-    &.is-filled { border-color: $blue-light; background: $surface; }
+    &.is-filled { border-color: $blue; background: $surface; }
   }
 
   &.is-invalid input { border-color: $danger; box-shadow: none; }
@@ -468,7 +449,8 @@ $radius:   14px;
     border-radius: 50%;
     background: $gradient;
 
-    &__img { border: 3px solid $surface; }
+    // $tint lets the gradient through, which hid the blue person icon.
+    &__img { border: 3px solid $surface; background: $surface; }
   }
 }
 
@@ -561,7 +543,7 @@ $radius:   14px;
 }
 
 .acc-btn--logout {
-  background: rgba($danger, 0.08);
+  background: soft($danger, 8%);
   color: $danger;
   box-shadow: none;
 
@@ -595,7 +577,7 @@ $radius:   14px;
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba($ink-raw, 0.45);
+  background: rgba(4, 9, 20, 0.6);
 }
 
 .acc-dialog {
@@ -621,16 +603,22 @@ $radius:   14px;
 }
 
 // ── Admin pages (Accounts list, Account profile, Roles) ──
-// Blue header at the top of the page
+// Title card at the top of the page
+// Same column as the .kf-page screens (780px with 1rem on each side).
 .acc-header {
-  padding: calc(20px + env(safe-area-inset-top, 0px)) 20px 24px;
-  border-radius: 0 0 24px 24px;
-  background: linear-gradient(135deg, $blue 35%, $green 160%);
-  color: #fff;
+  max-width: 748px;
+  margin: 0.7rem auto 0;
+  width: calc(100% - 2rem);
+  box-sizing: border-box;
+  padding: 1.2rem;
+  border-radius: 28px;
+  background:
+    radial-gradient(circle at 100% 0, rgba(255, 255, 255, 0.22), transparent 45%),
+    $gradient;
+  box-shadow: var(--kf-shadow-lift);
+  color: var(--kf-on-hero);
 
-  &__inner { max-width: 420px; margin: 0 auto; }
-
-  h1 { margin: 0 0 4px; font-size: 22px; font-weight: 700; }
+  h1 { margin: 0 0 4px; font-size: 1.55rem; font-weight: 700; letter-spacing: -0.01em; overflow-wrap: anywhere; }
   p { margin: 0; font-size: 13px; opacity: 0.85; }
 
   // Back button + "Account profile" title
@@ -649,8 +637,8 @@ $radius:   14px;
       height: 36px;
       border: 0;
       border-radius: 10px;
-      background: rgba(#fff, 0.18);
-      color: #fff;
+      background: rgba(255, 255, 255, 0.18);
+      color: var(--kf-on-hero);
       font-size: 20px;
       cursor: pointer;
     }
@@ -665,13 +653,13 @@ $radius:   14px;
 }
 
 .acc-body {
-  max-width: 420px;
+  max-width: 780px;
   margin: 0 auto;
-  padding: 16px 16px 110px; // extra space at the bottom for the tabs
+  padding: 16px;
 
   .acc-card {
     border-color: transparent;
-    box-shadow: 0 2px 10px rgba($ink-raw, 0.05);
+    box-shadow: var(--kf-shadow);
   }
 }
 
@@ -702,6 +690,7 @@ $radius:   14px;
 
 .acc-filters {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-bottom: 14px;
@@ -721,7 +710,19 @@ $radius:   14px;
   &.is-active {
     border-color: $blue;
     background: $blue;
-    color: #fff;
+    color: var(--kf-on-hero);
+  }
+
+  // Own arrow: the browser's sits against the rounded edge.
+  &:is(select) {
+    appearance: none;
+    padding-right: 30px;
+    background-image:
+      linear-gradient(45deg, transparent 50%, currentColor 50%),
+      linear-gradient(135deg, currentColor 50%, transparent 50%);
+    background-position: right 17px center, right 12px center;
+    background-size: 5px 5px;
+    background-repeat: no-repeat;
   }
 
   &--select {
@@ -743,7 +744,7 @@ $radius:   14px;
   padding: 12px;
   border-radius: 16px;
   background: $surface;
-  box-shadow: 0 2px 10px rgba($ink-raw, 0.05);
+  box-shadow: var(--kf-shadow);
   color: inherit;
   text-decoration: none;
 
@@ -782,7 +783,7 @@ $radius:   14px;
   width: 44px;
   height: 44px;
   border-radius: 12px;
-  color: #fff;
+  color: var(--kf-on-hero);
   font-size: 14px;
   font-weight: 600;
   position: relative;
@@ -804,7 +805,7 @@ $radius:   14px;
     width: 60px;
     height: 60px;
     border-radius: 16px;
-    background: rgba(#fff, 0.2);
+    background: rgba(255, 255, 255, 0.2);
     font-size: 20px;
   }
 }
@@ -831,16 +832,16 @@ $radius:   14px;
     width: 6px;
     height: 6px;
     border-radius: 50%;
-    background: #94A3B8;
+    background: $muted;
   }
 
-  &.is-active { color: #0A9D6B; &::before { background: $green; } }
+  &.is-active { color: $green; &::before { background: $green; } }
 }
 
 .acc-status-text {
   color: $muted;
 
-  &.is-active { color: #0A9D6B; }
+  &.is-active { color: $green; }
 }
 
 .acc-empty {
@@ -850,34 +851,36 @@ $radius:   14px;
   color: $muted;
 }
 
-// Tabs at the bottom (Accounts | Roles)
-.acc-tabbar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 10;
+// Accounts | Roles switch at the top of the two pages
+.acc-switch {
   display: flex;
-  justify-content: center;
-  padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid $border;
+  gap: 0.35rem;
+  margin-bottom: 14px;
+  padding: 0.35rem;
+  border: 1px solid $border;
+  border-radius: 20px;
   background: $surface;
-}
+  box-shadow: var(--kf-shadow);
 
-.acc-tab {
-  flex: 1;
-  max-width: 210px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  font-size: 11px;
-  font-weight: 500;
-  color: #94A3B8;
-  text-decoration: none;
+  a {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    padding: 0.6rem;
+    border-radius: 15px;
+    color: $muted;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  ion-icon { font-size: 17px; }
 
-  ion-icon { font-size: 22px; }
-  &.is-active { color: $blue; }
+  .is-active {
+    background: $gradient;
+    color: var(--kf-on-hero);
+  }
 }
 
 // "Role & permissions" title with the small button
@@ -925,9 +928,9 @@ $radius:   14px;
   ion-icon { font-size: 18px; color: $green; }
 
   &.is-denied {
-    color: #94A3B8;
+    color: $muted;
 
-    ion-icon { color: #CBD5E1; }
+    ion-icon { color: $muted; }
   }
 }
 
@@ -967,7 +970,7 @@ $radius:   14px;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba($ink-raw, 0.45);
+  background: rgba(4, 9, 20, 0.6);
   overscroll-behavior: contain;
 }
 
@@ -1019,7 +1022,7 @@ $radius:   14px;
 
   &.is-selected {
     border-color: $blue;
-    box-shadow: 0 0 0 2px rgba($blue, 0.15);
+    box-shadow: 0 0 0 2px soft($blue, 15%);
 
     .acc-radio {
       border-color: $blue;
@@ -1033,7 +1036,7 @@ $radius:   14px;
   width: 18px;
   height: 18px;
   margin-top: 2px;
-  border: 2px solid #94A3B8;
+  border: 2px solid $muted;
   border-radius: 50%;
 }
 
@@ -1072,14 +1075,16 @@ $radius:   14px;
 
 // Small red text button (Remove photo)
 .acc-link-btn {
-  background: #FF474C;
-  width: 30vw;
+  background: soft($danger, 12%);
+  align-self: center;
+  margin: 0 auto 12px;
   border: 0;
   border-radius: 12px;
-  padding: 8px;
-  margin: 0 auto 12px auto;
-  color: #fff;
+  padding: 8px 16px;
+  color: $danger;
+  font: inherit;
   font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1096,16 +1101,14 @@ $radius:   14px;
   p { margin: 0; }
 }
 
-// Role colors based on the KitaFix brand palette.
-$role-admin:      #0F172A; // dark navy
-$role-technician: #008C96; // teal
-$role-customer:   #0B5ED7; // blue
-
+// Role colours
 .acc-chip,
 .acc-badge {
-  &[data-role='admin']      { background: rgba($role-admin, 0.12);      color: $role-admin; }
-  &[data-role='technician'] { background: rgba($role-technician, 0.12); color: $role-technician; }
-  &[data-role='customer']   { background: rgba($role-customer, 0.12);   color: $role-customer; }
+  white-space: nowrap;
+
+  &[data-role='admin']      { background: var(--kf-violet-soft); color: var(--kf-violet); }
+  &[data-role='technician'] { background: var(--kf-teal-soft);   color: var(--kf-teal); }
+  &[data-role='customer']   { background: $tint;                 color: $blue; }
 }
 
 // "Change role" button: an outlined rectangle, so it no longer looks like the role pill
@@ -1123,7 +1126,7 @@ $role-customer:   #0B5ED7; // blue
   &:active:not(:disabled) { background: $tint; }
   &:disabled {
     border-color: $border;
-    color: #94A3B8;
+    color: $muted;
     cursor: not-allowed;
   }
 }
@@ -1164,7 +1167,7 @@ $role-customer:   #0B5ED7; // blue
   border: 0;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.18);
-  color: #fff;
+  color: var(--kf-on-hero);
   font-size: 26px;
   line-height: 1;
   cursor: pointer;
@@ -1188,14 +1191,13 @@ $role-customer:   #0B5ED7; // blue
   input {
     appearance: none;
     -webkit-appearance: none;
-    color-scheme: light;
     flex: none;
     display: grid;
     place-content: center;
     width: 20px;
     height: 20px;
     margin: 0;
-    border: 1.5px solid #94A3B8;
+    border: 1.5px solid $muted;
     border-radius: 6px;
     background: $surface;
     cursor: pointer;
@@ -1207,8 +1209,8 @@ $role-customer:   #0B5ED7; // blue
       width: 10px;
       height: 5px;
       margin-top: -2px;
-      border-left: 2.5px solid #fff;
-      border-bottom: 2.5px solid #fff;
+      border-left: 2.5px solid var(--kf-on-hero);
+      border-bottom: 2.5px solid var(--kf-on-hero);
       transform: rotate(-45deg) scale(0);
       transition: transform 0.12s;
     }
@@ -1236,7 +1238,7 @@ $role-customer:   #0B5ED7; // blue
 
   &.is-invalid {
     border-color: $danger;
-    background: rgba($danger, 0.05);
+    background: soft($danger, 5%);
 
     input { border-color: $danger; }
   }
@@ -1271,7 +1273,7 @@ $role-customer:   #0B5ED7; // blue
 
 // Deactivate warning box
 .acc-hero-icon--danger {
-  background: rgba($danger, 0.1);
+  background: soft($danger, 10%);
   color: $danger;
 }
 
@@ -1284,7 +1286,7 @@ $role-customer:   #0B5ED7; // blue
   margin: 12px 0 0;
   padding: 12px 14px 12px 30px;
   border-radius: 12px;
-  background: rgba($danger, 0.06);
+  background: soft($danger, 6%);
   text-align: left;
   font-size: 12px;
   line-height: 1.6;
@@ -1304,7 +1306,7 @@ $role-customer:   #0B5ED7; // blue
 // Red button for serious actions
 .acc-btn--danger {
   background: $danger;
-  box-shadow: 0 10px 22px rgba($danger, 0.25);
+  box-shadow: 0 10px 22px soft($danger, 25%);
 }
 
 // Sort dropdown row
@@ -1354,7 +1356,7 @@ $role-customer:   #0B5ED7; // blue
   &:active:not(:disabled) { background: $tint; }
 
   &:disabled {
-    color: #94A3B8;
+    color: $muted;
     background: $surface-2;
     cursor: not-allowed;
   }
@@ -1363,7 +1365,7 @@ $role-customer:   #0B5ED7; // blue
 .acc-pager__num.is-active {
   border-color: $blue;
   background: $blue;
-  color: #fff;
+  color: var(--kf-on-hero);
 }
 
 .acc-pager__gap {

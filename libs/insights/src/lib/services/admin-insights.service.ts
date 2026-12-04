@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { RepairStatus } from '@kitafix/shared-types';
 import { BOOKING_CONFIG, getSupabaseClient } from '@kitafix/booking';
 import { AdminReview, LatestRepair, ReviewSummary, StatusCount, TechnicianRow } from '../models/admin.model';
 import { ReviewRuleError } from '../models/review.model';
@@ -22,13 +23,13 @@ const MOCK_TECHS = [
   { technicianName: 'Rico Tan', totalRepairs: 3, completedRepairs: 3 },
 ];
 const MOCK_LATEST: LatestRepair[] = [
-  { id: 'a1b2c3d4', device: 'Galaxy A54', status: 'Pending', createdAt: ago(0) },
-  { id: 'e5f6a7b8', device: 'iPhone 13 Pro', status: 'In progress', createdAt: ago(1) },
-  { id: 'c9d0e1f2', device: 'Redmi Note 12', status: 'Completed', createdAt: ago(2) },
+  { id: 'a1b2c3d4', device: 'Galaxy A54', status: 'pending', createdAt: ago(0) },
+  { id: 'e5f6a7b8', device: 'iPhone 13 Pro', status: 'in_progress', createdAt: ago(1) },
+  { id: 'c9d0e1f2', device: 'Redmi Note 12', status: 'completed', createdAt: ago(2) },
 ];
 
 interface ReviewRow { id: string; review_id: string; repair_id: string; customer_id: string; rating: number; comment: string | null; reply_text: string | null; replied_at: string | null; created_at: string }
-interface RepairRow { id: string; device_brand: string; device_model: string; location: string; technician_id: string | null; status: string; created_at: string }
+interface RepairRow { id: string; device_brand: string; device_model: string; location: string; technician_id: string | null; status: RepairStatus; created_at: string }
 interface NameRow { id: string; profile_id?: string; full_name?: string }
 interface SummaryRow { total_reviews: number; average_rating: number | string | null; star_1: number; star_2: number; star_3: number; star_4: number; star_5: number }
 interface StatusRow { status: string; repair_count: number }
@@ -68,8 +69,8 @@ export class AdminInsightsService {
     return { totalReviews: list.length, averageRating: avg === null ? null : round2(avg), stars };
   });
   readonly technicians = computed<TechnicianRow[]>(() => {
-    const fromDb = this.techRows();
-    if (this.live && fromDb) return fromDb;
+    // Live: never fall back to the sample technicians while loading or after an error.
+    if (this.live) return this.techRows() ?? [];
     return MOCK_TECHS.map((t) => {
       const mine = this.store().filter((r) => r.technicianName === t.technicianName);
       const avg = mine.length ? mine.reduce((sum, r) => sum + r.rating, 0) / mine.length : null;
@@ -137,7 +138,7 @@ export class AdminInsightsService {
         })),
       );
       this.latestRepairs.set(
-        ((latestRes.data ?? []) as RepairRow[]).map((r) => ({ id: r.id.slice(0, 8), device: `${r.device_brand} ${r.device_model}`, status: label(r.status), createdAt: r.created_at })),
+        ((latestRes.data ?? []) as RepairRow[]).map((r) => ({ id: r.id.slice(0, 8).toUpperCase(), device: `${r.device_brand} ${r.device_model}`, status: r.status, createdAt: r.created_at })),
       );
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Could not load the data.');

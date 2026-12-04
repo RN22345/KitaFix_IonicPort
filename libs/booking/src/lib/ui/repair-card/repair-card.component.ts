@@ -31,7 +31,10 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
         <span class="device-tile"><ion-icon name="phone-portrait-outline"></ion-icon></span>
         <div class="title-wrap">
           <h3>{{ repair().device_brand }} {{ repair().device_model }}</h3>
-          <span class="repair-id">{{ shortId() }}</span>
+          <p class="id-row">
+            <span class="repair-id">{{ shortId() }}</span>
+            <app-status-badge [status]="repair().status"></app-status-badge>
+          </p>
         </div>
         <button
           type="button"
@@ -43,7 +46,6 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
         >
           <ion-icon [name]="isFav() ? 'heart' : 'heart-outline'"></ion-icon>
         </button>
-        <app-status-badge [status]="repair().status"></app-status-badge>
       </header>
 
       @if (progressStep() > 0) {
@@ -204,6 +206,13 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
         font-weight: 700;
         color: var(--kf-text);
         overflow-wrap: anywhere;
+      }
+      .id-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.25rem 0.55rem;
+        margin: 0.3rem 0 0;
       }
       .repair-id {
         font-size: 0.76rem;
@@ -429,6 +438,8 @@ export class RepairCardComponent {
 
   readonly repair = input.required<Repair>();
   readonly showActions = input(false);
+  /** Stars the customer gave this repair (0 = not reviewed yet). */
+  readonly rating = input(0);
   /** Empty = "Book again" is allowed; otherwise the reason it is not. */
   readonly bookAgainBlock = input('');
 
@@ -449,7 +460,6 @@ export class RepairCardComponent {
   readonly timeLabel = computed(() => formatTime(this.repair().booking_time));
   readonly shortId = computed(() => shortRepairId(this.repair().id));
   readonly isFav = computed(() => this.extras.isFavorite(this.repair().id));
-  readonly rating = computed(() => this.extras.ratingOf(this.repair().id));
 
   /** Booked -> In repair -> Testing -> Ready; hidden for cancelled repairs. */
   readonly progressLabels = ['Booked', 'In repair', 'Testing', 'Ready'] as const;

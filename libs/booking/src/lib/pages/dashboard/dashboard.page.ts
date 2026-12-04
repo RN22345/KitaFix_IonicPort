@@ -144,6 +144,8 @@ export class DashboardPage implements OnInit {
   readonly selected = signal<ServiceCategory | null>(null);
 
   // ---------- special offers (EDIT THIS list with your real promos) ----------
+  // REMOVE-CANDIDATE 1 (docs/Removal_Candidates.md): typed in here, not from the database, and no
+  // price or booking ever applies a code.
   readonly offers: Offer[] = [
     {
       tag: 'Limited time',
@@ -314,10 +316,12 @@ export class DashboardPage implements OnInit {
     this.ovalDrag.active = false;
   }
 
-  /** Plain mouse wheel scrolls the row sideways when it can. */
+  /** Plain mouse wheel scrolls the row sideways; at either end the page scrolls as usual. */
   wheelScroll(event: WheelEvent): void {
     const track = event.currentTarget as HTMLElement;
-    if (track.scrollWidth <= track.clientWidth || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+    const end = track.scrollWidth - track.clientWidth;
+    if (event.deltaY > 0 ? track.scrollLeft >= end - 1 : track.scrollLeft <= 0) return;
     event.preventDefault();
     track.scrollLeft += event.deltaY;
   }

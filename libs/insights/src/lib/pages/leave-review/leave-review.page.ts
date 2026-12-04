@@ -7,20 +7,22 @@ import {
   IonButtons,
   IonContent,
   IonHeader,
+  IonIcon,
   IonSpinner,
   IonTextarea,
-  IonTitle,
   IonToolbar,
   ToastController,
 } from '@ionic/angular';
+import { statusMeta } from '@kitafix/booking';
+import { RepairStatus } from '@kitafix/shared-types';
 import { LeaveReviewService } from '../../services/leave-review.service';
-import { MAX_COMMENT_LENGTH, ReviewRuleError, minutesLeft, starText } from '../../models/review.model';
+import { MAX_COMMENT_LENGTH, ReviewRuleError, localDay, minutesLeft, starText } from '../../models/review.model';
 
 @Component({
   selector: 'app-leave-review',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [LeaveReviewService],
-  imports: [IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonSpinner, IonTextarea, IonTitle, IonToolbar],
+  imports: [IonBackButton, IonButton, IonButtons, IonContent, IonHeader, IonIcon, IonSpinner, IonTextarea, IonToolbar],
   templateUrl: './leave-review.page.html',
   styleUrl: './leave-review.page.scss',
 })
@@ -33,6 +35,7 @@ export class LeaveReviewPage {
   readonly maxComment = MAX_COMMENT_LENGTH;
   readonly choices = [1, 2, 3, 4, 5];
   readonly stars = starText;
+  readonly day = localDay;
 
   readonly phase = this.data.phase;
   readonly error = this.data.error;
@@ -44,6 +47,7 @@ export class LeaveReviewPage {
   readonly editing = signal(false);
   readonly busy = signal(false);
   private readonly now = signal(Date.now());
+  private clock?: ReturnType<typeof setInterval>;
 
   readonly canReview = computed(() => this.repair()?.status === 'completed');
   readonly canSend = computed(() => this.rating() >= 1 && !this.busy());
@@ -55,6 +59,20 @@ export class LeaveReviewPage {
   constructor() {
     const repairId = this.route.snapshot.paramMap.get('repairId') ?? '';
     void this.data.load(repairId);
+  }
+
+  /** Keeps "x min left to change" counting while the page is open. */
+  ionViewWillEnter(): void {
+    this.now.set(Date.now());
+    this.clock = setInterval(() => this.now.set(Date.now()), 30_000);
+  }
+
+  ionViewWillLeave(): void {
+    clearInterval(this.clock);
+  }
+
+  statusLabel(status: string): string {
+    return statusMeta(status as RepairStatus).label;
   }
 
   onComment(event: Event): void {

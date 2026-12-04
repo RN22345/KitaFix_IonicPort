@@ -1,11 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
-  IonButton, IonCard, IonCardContent, IonContent, IonHeader, IonNote, IonRefresher,
-  IonRefresherContent, IonSpinner, IonTitle, IonToolbar,
+  IonButton, IonCard, IonCardContent, IonContent, IonIcon, IonNote, IonRefresher, IonRefresherContent, IonSpinner,
 } from '@ionic/angular';
 import {
-  StatusBadgeComponent, formatBookingDate, formatTime, issueLabels, shortRepairId,
+  StatusBadgeComponent, formatBookingDate, formatTime, problemSummary, shortRepairId,
 } from '@kitafix/booking';
 import { repairOpsErrorMessage } from '../../models/repair-ops-error';
 import { QueueFilter, QueueRepair, RepairOpsHistory } from '../../models/repair-ops.model';
@@ -16,13 +15,13 @@ import { RepairOpsService } from '../../services/repair-ops.service';
   selector: 'app-admin-portal',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    IonButton, IonCard, IonCardContent, IonContent, IonHeader, IonNote, IonRefresher,
-    IonRefresherContent, IonSpinner, IonTitle, IonToolbar, StatusBadgeComponent,
+    IonButton, IonCard, IonCardContent, IonContent, IonIcon, IonNote, IonRefresher, IonRefresherContent,
+    IonSpinner, StatusBadgeComponent,
   ],
   templateUrl: './admin-portal.page.html',
-  styleUrl: './admin-portal.page.scss',
+  styleUrl: '../repair-ops.shared.scss',
 })
-export class AdminPortalPage implements OnInit {
+export class AdminPortalPage {
   private readonly ops = inject(RepairOpsService);
   private readonly router = inject(Router);
 
@@ -37,7 +36,7 @@ export class AdminPortalPage implements OnInit {
   readonly time = formatTime;
 
   issues(repair: QueueRepair): string {
-    return repair.issue_description?.trim() || issueLabels(repair).join(', ') || '-';
+    return problemSummary(repair) || '-';
   }
 
   notes(repairId: string): RepairOpsHistory[] {
@@ -69,13 +68,13 @@ export class AdminPortalPage implements OnInit {
     return this.ops.repairs().slice(0, 5);
   }
 
-  ngOnInit(): void {
-    void this.ops.ensureLoaded();
+  ionViewWillEnter(): void {
+    void this.ops.refresh();
   }
 
   open(filter: QueueFilter): void {
     this.ops.filter.set(filter);
-    void this.router.navigate(['/ops/repair-queue']);
+    void this.router.navigate(['/admin/repair-queue']);
   }
 
   async refresh(event: Event): Promise<void> {
