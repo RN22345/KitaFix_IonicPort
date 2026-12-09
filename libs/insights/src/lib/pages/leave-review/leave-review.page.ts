@@ -16,7 +16,7 @@ import {
 import { statusMeta } from '@kitafix/booking';
 import { RepairStatus } from '@kitafix/shared-types';
 import { LeaveReviewService } from '../../services/leave-review.service';
-import { MAX_COMMENT_LENGTH, ReviewRuleError, localDay, minutesLeft, starText } from '../../models/review.model';
+import { MAX_COMMENT_LENGTH, MAX_REVIEW_DELETES, ReviewRuleError, localDay, minutesLeft, starText } from '../../models/review.model';
 
 @Component({
   selector: 'app-leave-review',
@@ -41,6 +41,7 @@ export class LeaveReviewPage {
   readonly error = this.data.error;
   readonly repair = this.data.repair;
   readonly review = this.data.review;
+  readonly deletesLeft = this.data.deletesLeft;
 
   readonly rating = signal(0);
   readonly comment = signal('');
@@ -54,6 +55,16 @@ export class LeaveReviewPage {
   readonly minutes = computed(() => {
     const r = this.review();
     return r ? minutesLeft(r, this.now()) : 0;
+  });
+
+  /** Reminder shown near Delete / Send review once the customer has started using up their deletes. */
+  readonly deleteNote = computed(() => {
+    const left = this.deletesLeft();
+    if (left === null || left >= MAX_REVIEW_DELETES) return null;
+    if (left <= 0) {
+      return `You have used all ${MAX_REVIEW_DELETES} deletes for this repair, so a review on it can no longer be deleted by you.`;
+    }
+    return `You have ${left} delete${left === 1 ? '' : 's'} left for this repair.`;
   });
 
   constructor() {
@@ -109,9 +120,16 @@ export class LeaveReviewPage {
   }
 
   async confirmDelete(): Promise<void> {
+    const left = this.deletesLeft();
+    const base = 'This permanently removes your review and any reply attached to it.';
+    const last = left === 1;
     const alert = await this.alerts.create({
-      header: 'Delete your review?',
-      message: 'This permanently removes your review and any reply attached to it.',
+      header: last ? 'This is your last delete' : 'Delete your review?',
+      message: last
+        ? `${base} After this, the next review you post on this repair can no longer be deleted by you.`
+        : left === null
+          ? base
+          : `${base} You have ${left} deletes left for this repair, including this one.`,
       buttons: [
         { text: 'Keep it', role: 'cancel' },
         {
