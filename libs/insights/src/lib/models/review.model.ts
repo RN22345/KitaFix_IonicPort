@@ -23,6 +23,8 @@ export interface RepairInfo {
 /** FSD 1.5, 1.3, 1.4 */
 export const MAX_COMMENT_LENGTH = 200;
 export const EDIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+/** Anti-spam: a customer may delete their review of one repair this many times (migration 0100). */
+export const MAX_REVIEW_DELETES = 3;
 
 /** Minutes the customer can still edit or delete (0 = locked). */
 export function minutesLeft(review: Review, now = Date.now()): number {
