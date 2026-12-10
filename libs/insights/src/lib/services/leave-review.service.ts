@@ -4,6 +4,7 @@ import { BOOKING_CONFIG, CurrentUserService, getSupabaseClient } from '@kitafix/
 import {
   EDIT_WINDOW_MS,
   MAX_COMMENT_LENGTH,
+  MAX_REVIEW_DELETES,
   RepairInfo,
   Review,
   ReviewRuleError,
@@ -19,6 +20,9 @@ const MOCK_REVIEWS = new Map<string, Review>([
   ['demo-recent', { id: 'm1', reviewId: 'RV-00001', repairId: 'demo-recent', rating: 4, comment: 'Nice and clean work.', createdAt: minutesAgo(20), replyText: null, repliedAt: null }],
   ['demo-locked', { id: 'm2', reviewId: 'RV-00002', repairId: 'demo-locked', rating: 5, comment: 'Fast and friendly.', createdAt: minutesAgo(180), replyText: 'Thank you, see you again!', repliedAt: minutesAgo(120) }],
 ]);
+
+/** Demo mode only: how many times each repair's review was deleted (the database keeps this in review_deletions). */
+const MOCK_DELETES = new Map<string, number>();
 
 interface ReviewRow { id: string; review_id: string; repair_id: string; rating: number; comment: string | null; created_at: string; reply_text: string | null; replied_at: string | null }
 interface RepairRow { id: string; device_brand: string; device_model: string; location: string; status: string }
@@ -38,6 +42,8 @@ export class LeaveReviewService {
   readonly error = signal<string | null>(null);
   readonly repair = signal<RepairInfo | null>(null);
   readonly review = signal<Review | null>(null);
+  /** Deletes the customer has left on this repair (3 = untouched, 0 = next review is permanent). null = unknown. */
+  readonly deletesLeft = signal<number | null>(null);
 
   async load(repairId: string): Promise<void> {
     this.phase.set('loading');
@@ -46,6 +52,7 @@ export class LeaveReviewService {
       if (!this.live) {
         this.repair.set({ id: repairId, ...MOCK_REPAIR });
         this.review.set(MOCK_REVIEWS.get(repairId) ?? null);
+        this.deletesLeft.set(Math.max(MAX_REVIEW_DELETES - (MOCK_DELETES.get(repairId) ?? 0), 0));
         this.phase.set('ready');
         return;
       }
@@ -69,6 +76,9 @@ export class LeaveReviewService {
       const reviewRes = await db.from('reviews').select('*').eq('repair_id', repairId).maybeSingle();
       if (reviewRes.error) throw new Error(reviewRes.error.message);
       this.review.set(reviewRes.data ? toReview(reviewRes.data as ReviewRow) : null);
+      // Migration 0100 adds this helper. If it is missing or fails, just hide the delete warnings.
+      const leftRes = await db.rpc('get_review_deletes_left', { p_repair_id: repairId });
+      this.deletesLeft.set(leftRes.error || typeof leftRes.data !== 'number' ? null : leftRes.data);
       this.phase.set('ready');
     } catch (error) {
       this.error.set(error instanceof Error ? error.message : 'Something went wrong. Please try again.');
@@ -118,7 +128,7 @@ export class LeaveReviewService {
     this.review.set(next);
   }
 
-  /** FSD 1.4: only within 1 hour. Also removes any shop reply. */
+  /** FSD 1.4: only within 1 hour, and at most MAX_REVIEW_DELETES times per repair. Also removes any shop reply. */
   async remove(): Promise<void> {
     const current = this.mustHaveReview();
     if (this.live) {
@@ -131,8 +141,14 @@ export class LeaveReviewService {
     if (Date.now() > new Date(current.createdAt).getTime() + EDIT_WINDOW_MS) {
       throw new ReviewRuleError('This review can no longer be deleted by you. Ask an administrator to delete it.');
     }
+    const used = MOCK_DELETES.get(current.repairId) ?? 0;
+    if (used >= MAX_REVIEW_DELETES) {
+      throw new ReviewRuleError(`You have already deleted your review for this repair ${MAX_REVIEW_DELETES} times, so this review can no longer be deleted. Please contact support if this is a mistake.`);
+    }
+    MOCK_DELETES.set(current.repairId, used + 1);
     MOCK_REVIEWS.delete(current.repairId);
     this.review.set(null);
+    this.deletesLeft.set(MAX_REVIEW_DELETES - used - 1);
   }
 
   private db(): SupabaseClient {
