@@ -7,7 +7,9 @@ versioning follows [Semantic Versioning](https://semver.org/) loosely
 
 ## [Unreleased]
 
-Customer-side feedback from 2026-12-11.
+## [0.5.0] - 2026-12-11
+
+Customer-side feedback from 2026-12-11. Migration 0101 is applied to the hosted project.
 
 ### Changed
 - Booking time: one grid of the shop's hours (9:00 AM to 5:00 PM) in place of the clock face with an AM/PM switch. Taken and started hours are greyed out. The reschedule pop-up uses the same grid.
