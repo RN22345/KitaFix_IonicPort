@@ -1,11 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { IonIcon, IonLabel, IonTabBar, IonTabButton, IonTabs } from '@ionic/angular';
 import { ProfileService } from '@kitafix/accounts';
-import { TopNavComponent } from '@kitafix/booking';
+import { RepairsService, TopNavComponent } from '@kitafix/booking';
 import { signOutFromShell } from '../shell/sign-out';
 
 /**
  * Customer shell (/tabs): Home, Book, Repairs (Team 2) and Account (Team 1's pages).
+ * The Account tab shows the customer's photo or initial; it is the only way to the
+ * account pages here (the top bar has no account menu).
  * NOTE: IonTabs renders its own <ion-router-outlet>. Do NOT add another one here.
  */
 @Component({
@@ -30,7 +32,13 @@ import { signOutFromShell } from '../shell/sign-out';
             <ion-label>Repairs</ion-label>
           </ion-tab-button>
           <ion-tab-button tab="account" href="/tabs/account">
-            <ion-icon name="person-circle-outline"></ion-icon>
+            <span class="tab-avatar" aria-hidden="true">
+              @if (photo() && photo() !== failedPhoto()) {
+                <img [src]="photo()" alt="" (error)="failedPhoto.set(photo())" />
+              } @else {
+                {{ initial() }}
+              }
+            </span>
             <ion-label>Account</ion-label>
           </ion-tab-button>
         </ion-tab-bar>
@@ -41,5 +49,14 @@ import { signOutFromShell } from '../shell/sign-out';
 })
 export class TabsPage {
   protected readonly profiles = inject(ProfileService);
+  private readonly booking = inject(RepairsService);
   protected readonly signOut = signOutFromShell();
+
+  protected readonly photo = computed(() => this.profiles.profile.profilePictureUrl ?? '');
+  /** A photo that failed to load: show the initial instead. */
+  protected readonly failedPhoto = signal('');
+  protected readonly initial = computed(() => {
+    const name = this.profiles.profile.firstName || this.booking.currentUser()?.full_name || '';
+    return name.trim().charAt(0).toUpperCase() || 'K';
+  });
 }

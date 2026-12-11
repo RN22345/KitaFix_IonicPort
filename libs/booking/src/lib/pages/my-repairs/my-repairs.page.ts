@@ -21,13 +21,12 @@ import {
   shortRepairId,
   statusMeta,
 } from '../../models/repair.model';
-import { RepairExtrasService } from '../../services/repair-extras.service';
 import { RepairsService } from '../../services/repairs.service';
 import { RepairCardComponent } from '../../ui/repair-card/repair-card.component';
 import { RepairDetailComponent } from '../../ui/repair-detail/repair-detail.component';
 import { RescheduleModalComponent } from '../../ui/reschedule-modal/reschedule-modal.component';
 
-type RepairFilter = 'active' | 'favorites' | 'done' | 'cancelled' | 'all';
+type RepairFilter = 'active' | 'done' | 'cancelled' | 'all';
 
 interface RepairTab {
   key: RepairFilter;
@@ -60,7 +59,6 @@ function deviceKey(repair: Repair): string {
 })
 export class MyRepairsPage implements OnInit {
   private readonly booking = inject(RepairsService);
-  private readonly extras = inject(RepairExtrasService);
   private readonly alert = inject(AlertController);
   private readonly toast = inject(ToastController);
   private readonly router = inject(Router);
@@ -74,7 +72,6 @@ export class MyRepairsPage implements OnInit {
 
   readonly tabs: RepairTab[] = [
     { key: 'active', label: 'Active', icon: 'construct-outline' },
-    { key: 'favorites', label: 'Favourites', icon: 'heart-outline' },
     { key: 'done', label: 'Done', icon: 'checkmark-circle-outline' },
     { key: 'cancelled', label: 'Cancelled', icon: 'close-circle-outline' },
     { key: 'all', label: 'All', icon: 'list-outline' },
@@ -100,7 +97,6 @@ export class MyRepairsPage implements OnInit {
       active: all.filter((repair) => isActiveRepair(repair)).length,
       cancelled: all.filter((repair) => repair.status === 'cancelled').length,
       done: all.filter((repair) => repair.status === 'completed').length,
-      favorites: all.filter((repair) => this.extras.isFavorite(repair.id)).length,
     };
   });
 
@@ -111,7 +107,6 @@ export class MyRepairsPage implements OnInit {
       if (filter === 'active' && !isActiveRepair(repair)) return false;
       if (filter === 'cancelled' && repair.status !== 'cancelled') return false;
       if (filter === 'done' && repair.status !== 'completed') return false;
-      if (filter === 'favorites' && !this.extras.isFavorite(repair.id)) return false;
       if (!term) return true;
       const haystack = [
         repair.device_brand,
@@ -141,9 +136,14 @@ export class MyRepairsPage implements OnInit {
     void this.booking.ensureLoaded();
   }
 
-  /** Coming back from the review page: show the stars that were just given. */
+  /**
+   * Back on Repairs (tab switch, or from the review page): read the repairs and
+   * stars again, so changes made by the shop show without a reload.
+   */
   ionViewWillEnter(): void {
+    // Stars on their own too: a quiet refresh is skipped if one ran seconds ago.
     void this.booking.refreshMyRatings();
+    void this.booking.refreshQuietly();
   }
 
   ratingOf(repair: Repair | null): number {

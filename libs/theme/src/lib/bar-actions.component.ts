@@ -5,7 +5,8 @@ import { ThemeService } from './theme.service';
 
 /**
  * Right end of every top bar (customer, technician, admin): the light/dark
- * button and the account menu (My account, Sign out).
+ * button and the account menu (My account, Sign out). The customer shell hides
+ * the account menu (showAccount = false): its Account tab is the way in there.
  * Layout classes (kf-bar__*) are in src/global.scss. The shell decides where the
  * account page is and how to sign out, so this stays free of any team's code.
  */
@@ -23,28 +24,30 @@ import { ThemeService } from './theme.service';
       <ion-icon [name]="theme.mode() === 'dark' ? 'sunny-outline' : 'moon-outline'"></ion-icon>
     </button>
 
-    <button type="button" class="kf-bar__avatar" aria-label="Your account" aria-haspopup="menu" (click)="open($event)">
-      @if (photo() && !photoFailed()) {
-        <img [src]="photo()" alt="" (error)="photoFailed.set(true)" />
-      } @else {
-        {{ initial() }}
-      }
-    </button>
+    @if (showAccount()) {
+      <button type="button" class="kf-bar__avatar" aria-label="Your account" aria-haspopup="menu" (click)="open($event)">
+        @if (photo() && !photoFailed()) {
+          <img [src]="photo()" alt="" (error)="photoFailed.set(true)" />
+        } @else {
+          {{ initial() }}
+        }
+      </button>
 
-    <ion-popover class="kf-popover" [isOpen]="menuOpen()" [event]="menuEvent" (didDismiss)="menuOpen.set(false)">
-      <ng-template>
-        <div class="kf-menu">
-          <p class="kf-menu__who">
-            <strong>{{ name() || 'Your account' }}</strong>
-            <small>{{ detail() }}</small>
-          </p>
-          <button type="button" (click)="goToAccount()"><ion-icon name="person-outline"></ion-icon> My account</button>
-          <button type="button" class="danger" (click)="leave()">
-            <ion-icon name="log-out-outline"></ion-icon> Sign out
-          </button>
-        </div>
-      </ng-template>
-    </ion-popover>
+      <ion-popover class="kf-popover" [isOpen]="menuOpen()" [event]="menuEvent" (didDismiss)="menuOpen.set(false)">
+        <ng-template>
+          <div class="kf-menu">
+            <p class="kf-menu__who">
+              <strong>{{ name() || 'Your account' }}</strong>
+              <small>{{ detail() }}</small>
+            </p>
+            <button type="button" (click)="goToAccount()"><ion-icon name="person-outline"></ion-icon> My account</button>
+            <button type="button" class="danger" (click)="leave()">
+              <ion-icon name="log-out-outline"></ion-icon> Sign out
+            </button>
+          </div>
+        </ng-template>
+      </ion-popover>
+    }
   `,
   styles: [
     `
@@ -66,6 +69,8 @@ export class BarActionsComponent {
   readonly detail = input('');
   readonly photo = input<string | undefined>('');
   readonly accountUrl = input.required<string>();
+  /** False hides the avatar and its menu (the customer shell has an Account tab). */
+  readonly showAccount = input(true);
   readonly signOut = output<void>();
 
   protected readonly menuOpen = signal(false);

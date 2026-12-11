@@ -7,6 +7,25 @@ versioning follows [Semantic Versioning](https://semver.org/) loosely
 
 ## [Unreleased]
 
+Customer-side feedback from 2026-12-11.
+
+### Changed
+- Booking time: one grid of the shop's hours (9:00 AM to 5:00 PM) in place of the clock face with an AM/PM switch. Taken and started hours are greyed out. The reschedule pop-up uses the same grid.
+- Top bar: "Your location" (it showed raw coordinates) is now "Your branch". The customer picks a branch, or "Find my nearest branch" works it out on the phone (the position is never sent or stored). The booking form starts with that branch. Branch positions are in `environment.ts` (`branchPoints`, sample values for now).
+- Account: the customer top bar no longer has the avatar and its menu; the bottom Account tab shows the customer's photo or initial instead. Admin and technician bars are unchanged.
+- Light mode: stronger card borders and shadows (`--kf-line`, `--kf-shadow`, `--kf-shadow-lift`). Dark mode is unchanged.
+- Home: the rank card's label is "Your progress" (was "Loyalty"), so it promises nothing.
+
+### Added
+- No Sunday bookings. Date pickers grey out Sundays (booking form, customer reschedule), Team 3's admin reschedule refuses them, and migration `0101_no_sunday_bookings.sql` makes the database refuse a new or moved booking on a Sunday. Existing Sunday bookings are not touched.
+
+### Fixed
+- Customer screens showed changes made by the shop (review replies, repair status, ratings) only after a reload. Home and Repairs now read again when their tab opens and when the app or browser window comes back to the front, and the live repair channel reconnects if it dropped. A status change found this way also goes to the bell.
+
+### Removed
+- Home: Special offers (the codes did nothing).
+- Repairs: Favourites (heart, tab and counter; they were kept only in one browser).
+
 ## [0.4.1] - 2026-12-04
 
 Speed fixes: admin, website and app were slow to change screens and to scroll.

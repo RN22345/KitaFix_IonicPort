@@ -80,6 +80,7 @@ export const appConfig: ApplicationConfig = {
       supabaseUrl: environment.supabaseUrl,
       supabaseAnonKey: environment.supabaseAnonKey,
       locations: environment.locations,
+      branchPoints: environment.branchPoints,
       slotTimes: environment.slotTimes,
       currency: environment.currency,
     }),

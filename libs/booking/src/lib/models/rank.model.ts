@@ -1,8 +1,9 @@
 import { Tone } from './repair.model';
 
 /**
- * REMOVE-CANDIDATE 2 (docs/Removal_Candidates.md): the customer rank counts completed repairs, but
- * no price, booking limit or staff screen uses it.
+ * Customer rank on Home: a progress badge from completed repairs. Kept as a badge on
+ * purpose (2026-12-11): no price, booking limit or staff screen uses it, and the
+ * Home card must not promise a discount or perk.
  */
 export type RankKey = 'member' | 'established' | 'elite';
 

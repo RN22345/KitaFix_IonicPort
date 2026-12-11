@@ -24,6 +24,17 @@ export const environment = {
   /** Branches shown in the booking form (availability is per location). */
   locations: ['Main Branch - Downtown', 'North Mall Branch'] as string[],
 
+  /**
+   * Map position of each branch, for "Find my nearest branch" (the phone works it
+   * out; the customer's position is never sent). Key = the name in `locations`.
+   * SAMPLE VALUES (Metro Manila): replace them with each real branch's position
+   * (in Google Maps, long-press the shop and copy the two numbers).
+   */
+  branchPoints: {
+    'Main Branch - Downtown': { lat: 14.5995, lng: 120.9842 },
+    'North Mall Branch': { lat: 14.6566, lng: 121.0293 },
+  } as Record<string, { lat: number; lng: number }>,
+
   /** The only hour slots the shop accepts. Keep in sync with docs/Booking_Rule.md. */
   slotTimes: ['09:00', '10:00', '11:00', '13:00', '14:00', '15:00', '16:00', '17:00'] as string[],
 

@@ -99,6 +99,35 @@ ion-tab-button {
     }
   }
 
+  /* Account: the customer's photo or initial in place of an icon. */
+  .tab-avatar {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    margin-bottom: 2px;
+    overflow: hidden;
+    border: 2px solid var(--kf-accent);
+    border-radius: 50%;
+    background: var(--kf-gradient);
+    color: var(--kf-on-hero);
+    font-size: 0.78rem;
+    font-weight: 700;
+    line-height: 1;
+    transition: transform var(--kf-slow) var(--kf-ease);
+
+    img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+  }
+
+  &.tab-selected .tab-avatar {
+    border-color: var(--kf-on-hero);
+    transform: translateY(-1px) scale(1.08);
+  }
+
   /* Book: same size and shape as the other tabs; only the icon is green so the
      main action is easy to find without shouting. */
   &.book:not(.tab-selected) ion-icon {

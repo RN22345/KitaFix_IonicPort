@@ -384,12 +384,17 @@
               <ion-datetime
                 presentation="date"
                 [min]="minDate"
+                [isDateEnabled]="isOpenDay"
                 [value]="selectedDate()"
                 (ionChange)="onDateChange($event)"
               ></ion-datetime>
               @if (isInvalid('booking_date')) {
                 <ion-note class="error" color="danger" role="alert">
-                  Please pick a date that is not in the past.
+                  @if (form.controls.booking_date.hasError('sunday')) {
+                    We are closed on Sundays. Please pick another day.
+                  } @else {
+                    Please pick a date that is not in the past.
+                  }
                 </ion-note>
               }
 
@@ -400,77 +405,12 @@
                   <span>Checking available hours...</span>
                 </div>
               } @else {
-                <div class="clock-picker" role="group" aria-label="Time">
-                  <div class="clock-readout" aria-live="polite">
-                    <button
-                      type="button"
-                      class="seg"
-                      [class.active]="clockPhase() === 'hour'"
-                      aria-label="Change hour"
-                      (click)="showHours()"
-                    >
-                      {{ clockReadout().hour }}
-                    </button>
-                    <span class="colon" aria-hidden="true">:</span>
-                    <button
-                      type="button"
-                      class="seg"
-                      [class.active]="clockPhase() === 'minute'"
-                      [disabled]="!canBrowseMinutes()"
-                      aria-label="Change minutes"
-                      (click)="showMinutes()"
-                    >
-                      {{ clockReadout().minute }}
-                    </button>
-                    @if (periods().length > 1) {
-                      <div class="period" role="radiogroup" aria-label="AM or PM">
-                        @for (period of periods(); track period) {
-                          <button
-                            type="button"
-                            role="radio"
-                            [class.selected]="activePeriod() === period"
-                            [attr.aria-checked]="activePeriod() === period"
-                            (click)="pickPeriod(period)"
-                          >
-                            {{ period }}
-                          </button>
-                        }
-                      </div>
-                    } @else {
-                      <span class="period-label">{{ activePeriod() }}</span>
-                    }
-                  </div>
-
-                  <div
-                    class="clock"
-                    role="radiogroup"
-                    [attr.aria-label]="clockPhase() === 'hour' ? 'Hour' : 'Minutes'"
-                  >
-                    @if (handAngle() !== null) {
-                      <span class="hand" aria-hidden="true" [style.--angle]="handAngle() + 'deg'"></span>
-                    }
-                    @for (mark of clockMarks(); track mark.key) {
-                      <button
-                        type="button"
-                        role="radio"
-                        class="clock-mark"
-                        [style.--x]="mark.x + '%'"
-                        [style.--y]="mark.y + '%'"
-                        [class.selected]="mark.selected"
-                        [attr.aria-checked]="mark.selected"
-                        [attr.aria-label]="mark.aria"
-                        [disabled]="mark.disabled"
-                        (click)="pickMark(mark)"
-                      >
-                        {{ mark.label }}
-                      </button>
-                    }
-                  </div>
-
-                  <p class="field-hint">
-                    {{ clockPhase() === 'hour' ? 'Tap an hour on the clock' : 'Now tap the minutes' }}
-                  </p>
-                </div>
+                <app-hour-grid
+                  [slots]="slotTimes"
+                  [free]="freeSlots()"
+                  [selected]="values().booking_time"
+                  (picked)="pickSlot($event)"
+                ></app-hour-grid>
                 @if (freeSlots().length === 0) {
                   <ion-note class="error" color="warning">
                     No free hours left that day at this branch. Try another date.

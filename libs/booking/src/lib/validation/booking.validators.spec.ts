@@ -29,9 +29,19 @@ describe('notPastDate', () => {
     expect(notPastDate(control(localIsoDate(-1)))).toEqual({ pastDate: true });
   });
 
-  it('accepts today and tomorrow', () => {
-    expect(notPastDate(control(localIsoDate(0)))).toBeNull();
-    expect(notPastDate(control(localIsoDate(1)))).toBeNull();
+  it('accepts today and later days (except Sundays)', () => {
+    for (const offset of [0, 1, 2]) {
+      const date = localIsoDate(offset);
+      const sunday = new Date(`${date}T00:00:00`).getDay() === 0;
+      expect(notPastDate(control(date))).toEqual(sunday ? { sunday: true } : null);
+    }
+  });
+
+  it('blocks a future Sunday', () => {
+    const date = new Date();
+    date.setDate(date.getDate() + ((7 - date.getDay()) % 7 || 7));
+    const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    expect(notPastDate(control(iso))).toEqual({ sunday: true });
   });
 
   it('leaves an empty value to Validators.required', () => {

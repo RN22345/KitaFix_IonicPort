@@ -50,7 +50,6 @@ export * from './lib/ui/reschedule-modal/reschedule-modal.component';
 export * from './lib/ui/repair-detail/repair-detail.component';
 export * from './lib/ui/top-nav/top-nav.component';
 export * from './lib/models/rank.model';
-export * from './lib/services/repair-extras.service';
 
 /* Routes + providers (host app wiring) */
 export * from './lib/booking.routes';

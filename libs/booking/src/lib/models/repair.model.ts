@@ -191,6 +191,27 @@ export function toLocalIsoDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+/**
+ * The shop is closed on Sundays: no booking or reschedule may land on one.
+ * Mirrors the repairs_booking_date_rule trigger (migration 0101).
+ */
+export function isSunday(date: string): boolean {
+  const parsed = new Date(`${date.slice(0, 10)}T00:00:00`);
+  return !Number.isNaN(parsed.getTime()) && parsed.getDay() === 0;
+}
+
+/** For ion-datetime [isDateEnabled]: every day except Sunday. */
+export function isOpenDay(date: string): boolean {
+  return !isSunday(date);
+}
+
+/** The first open day on or after this date (a Sunday moves to Monday). */
+export function nextOpenDate(date: Date): string {
+  const day = new Date(date);
+  if (day.getDay() === 0) day.setDate(day.getDate() + 1);
+  return toLocalIsoDate(day);
+}
+
 /** Today's hours that have already started cannot be booked. */
 export function slotHasStarted(date: string, slot: string, now: Date = new Date()): boolean {
   return date === toLocalIsoDate(now) && timeToMinutes(slot) <= now.getHours() * 60 + now.getMinutes();

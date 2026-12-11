@@ -258,6 +258,10 @@ export class MockRepairOpsRepository extends RepairOpsRepository {
     if (row.status !== 'pending') {
       throw new RepairOpsError('INVALID_STATUS', 'Only a pending repair can be rescheduled.');
     }
+    // Same rule as the database trigger (migration 0101): closed on Sundays.
+    if (new Date(`${bookingDate}T00:00:00`).getDay() === 0) {
+      throw new RepairOpsError('INVALID_INPUT', 'The shop is closed on Sundays.');
+    }
     const normalizedTime = bookingTime.slice(0, 5);
     const conflict = this.rows.some((item) => item.id !== repair.id &&
       item.location === row.location && item.booking_date === bookingDate &&

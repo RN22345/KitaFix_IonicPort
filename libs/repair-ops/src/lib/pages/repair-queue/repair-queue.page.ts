@@ -362,7 +362,7 @@ export class RepairQueuePage {
     const today = toLocalIsoDate(new Date());
     const dateAlert = await this.alerts.create({
       header: `Reschedule ${shortRepairId(repair.id)}`,
-      message: 'Choose a new date. Only available shop times will be offered.',
+      message: 'Choose a new date (the shop is closed on Sundays). Only available shop times will be offered.',
       inputs: [{
         name: 'date',
         type: 'date',
@@ -377,6 +377,10 @@ export class RepairQueuePage {
     if (dateRole !== 'confirm' || !bookingDate) return;
     // The date box only suggests the minimum: a typed date can still be in the past.
     if (bookingDate < today) return this.say('Choose today or a later date.', true);
+    // The shop is closed on Sundays (the database also refuses them, migration 0101).
+    if (new Date(`${bookingDate}T00:00:00`).getDay() === 0) {
+      return this.say('The shop is closed on Sundays. Choose another day.', true);
+    }
 
     let slots: string[];
     try {

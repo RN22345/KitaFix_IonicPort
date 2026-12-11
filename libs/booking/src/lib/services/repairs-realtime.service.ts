@@ -58,6 +58,11 @@ export class RepairsRealtimeService {
       .subscribe();
   }
 
+  /** False when the channel dropped (phone asleep, network change) or never started. */
+  isConnected(): boolean {
+    return this.config.useMockData || this.channel?.state === 'joined';
+  }
+
   stop(): void {
     void this.channel?.unsubscribe();
     this.channel = null;

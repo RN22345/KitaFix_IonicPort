@@ -25,6 +25,12 @@ export function mapPostgrestError(error: PostgrestError): RepairOpsError {
         cause: error,
       });
     case '23514':
+      // repairs_booking_date_rule (migration 0101)
+      if (/sunday/i.test(error.message)) {
+        return new RepairOpsError('INVALID_INPUT', 'The shop is closed on Sundays. Choose another day.', {
+          cause: error,
+        });
+      }
       return new RepairOpsError('INVALID_INPUT', 'Check the service name and price.', {
         cause: error,
       });

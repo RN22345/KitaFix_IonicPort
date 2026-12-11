@@ -13,6 +13,12 @@ export interface BookingConfig {
   supabaseAnonKey: string;
   /** Shop branches shown in the booking form (availability is per location). */
   locations: readonly string[];
+  /**
+   * Map position of each branch (key = the name in `locations`), for "Find my
+   * nearest branch" in the top bar. Optional: without it the customer picks
+   * from the list.
+   */
+  branchPoints?: Readonly<Record<string, { lat: number; lng: number }>>;
   /** The only hour slots the shop accepts. Availability = these minus taken. */
   slotTimes: readonly string[];
   /** Currency symbol used by the price estimate. */

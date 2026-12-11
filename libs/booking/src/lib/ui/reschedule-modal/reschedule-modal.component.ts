@@ -8,8 +8,6 @@ import {
   IonIcon,
   IonModal,
   IonNote,
-  IonSelect,
-  IonSelectOption,
   IonSpinner,
   IonTitle,
   IonToolbar,
@@ -20,11 +18,15 @@ import {
   Repair,
   formatBookingDate,
   formatTime,
+  isOpenDay,
+  isSunday,
+  nextOpenDate,
   normalizeTime,
   slotHasStarted,
   toLocalIsoDate,
 } from '../../models/repair.model';
 import { RepairsService } from '../../services/repairs.service';
+import { HourGridComponent } from '../hour-grid/hour-grid.component';
 
 /**
  * Recommended feature: reschedule a pending booking.
@@ -44,11 +46,10 @@ import { RepairsService } from '../../services/repairs.service';
     IonIcon,
     IonModal,
     IonNote,
-    IonSelect,
-    IonSelectOption,
     IonSpinner,
     IonTitle,
     IonToolbar,
+    HourGridComponent,
   ],
   template: `
     <ion-modal class="kf-modal" [isOpen]="isOpen()" (didDismiss)="isOpen.set(false)">
@@ -75,23 +76,18 @@ import { RepairsService } from '../../services/repairs.service';
           <ion-datetime
             presentation="date"
             [min]="minDate()"
+            [isDateEnabled]="isOpenDay"
             [value]="bookingDate()"
             (ionChange)="onDateChange($event)"
           ></ion-datetime>
 
-          <ion-select
-            label="New time"
-            labelPlacement="stacked"
-            placeholder="Pick a free hour"
-            interface="popover"
-            [value]="bookingTime()"
-            [disabled]="loadingSlots() || freeSlots().length === 0"
-            (ionChange)="onTimeChange($event)"
-          >
-            @for (slot of freeSlots(); track slot) {
-              <ion-select-option [value]="slot">{{ formatTime(slot) }}</ion-select-option>
-            }
-          </ion-select>
+          <p class="group-label">New time</p>
+          <app-hour-grid
+            [slots]="slotTimes"
+            [free]="loadingSlots() ? [] : freeSlots()"
+            [selected]="bookingTime()"
+            (picked)="bookingTime.set($event)"
+          ></app-hour-grid>
 
           @if (loadingSlots()) {
             <div class="inline-loading">
@@ -135,6 +131,15 @@ import { RepairsService } from '../../services/repairs.service';
         color: var(--kf-muted);
         font-size: 0.9rem;
       }
+      .group-label {
+        margin: 0 0 0.5rem;
+        font-size: 0.85rem;
+        font-weight: 700;
+      }
+      app-hour-grid {
+        display: block;
+        margin-bottom: 0.5rem;
+      }
       ion-datetime {
         --background: var(--kf-surface);
         max-width: none;
@@ -177,8 +182,13 @@ export class RescheduleModalComponent {
   readonly saving = signal(false);
   readonly error = signal<string | null>(null);
 
+  readonly slotTimes = this.config.slotTimes;
+  /** Sundays are greyed out in the date picker: the shop is closed. */
+  readonly isOpenDay = isOpenDay;
+
   readonly freeSlots = computed(() => {
     const date = this.bookingDate();
+    if (isSunday(date)) return [];
     const current = this.repair();
     const taken = this.takenSlots().map((slot) => normalizeTime(slot));
     if (current && current.booking_date === date) taken.push(normalizeTime(current.booking_time));
@@ -195,7 +205,8 @@ export class RescheduleModalComponent {
       if (open && current) {
         const today = toLocalIsoDate(new Date());
         this.minDate.set(today);
-        this.bookingDate.set(current.booking_date < today ? today : current.booking_date);
+        const start = current.booking_date < today ? today : current.booking_date;
+        this.bookingDate.set(nextOpenDate(new Date(`${start}T00:00:00`)));
         this.bookingTime.set('');
         this.error.set(null);
         // untracked: loadSlots() reads bookingDate(). Tracked, every date the customer
@@ -214,12 +225,6 @@ export class RescheduleModalComponent {
     this.bookingDate.set(date.slice(0, 10));
     this.bookingTime.set('');
     void this.loadSlots();
-  }
-
-  onTimeChange(event: Event): void {
-    const value = (event as CustomEvent<{ value?: string | string[] | null }>).detail?.value;
-    const time = Array.isArray(value) ? value[0] : value;
-    this.bookingTime.set(time ? normalizeTime(time) : '');
   }
 
   async loadSlots(): Promise<void> {

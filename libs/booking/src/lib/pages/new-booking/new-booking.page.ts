@@ -5,8 +5,10 @@ import {
   OnInit,
   ViewChild,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -49,15 +51,18 @@ import {
   formatTime,
   isActiveRepair,
   isIssueKey,
+  isOpenDay,
+  nextOpenDate,
   normalizeTime,
   shortRepairId,
   slotHasStarted,
-  timeToMinutes,
   toLocalIsoDate,
 } from '../../models/repair.model';
 import { estimatePrice, formatCurrency } from '../../pricing/price-estimate';
 import { issueCoveredBy, serviceForIssues, suggestService } from '../../pricing/service-match';
+import { BranchPreferenceService } from '../../services/branch-preference.service';
 import { RepairsService } from '../../services/repairs.service';
+import { HourGridComponent } from '../../ui/hour-grid/hour-grid.component';
 import { StatusBadgeComponent } from '../../ui/status-badge/status-badge.component';
 import {
   atLeastOneIssue,
@@ -65,10 +70,11 @@ import {
   trimmedRequired,
 } from '../../validation/booking.validators';
 
-function tomorrowIsoDate(): string {
+/** Tomorrow, or Monday when tomorrow is a Sunday. */
+function defaultBookingDate(): string {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
-  return toLocalIsoDate(tomorrow);
+  return nextOpenDate(tomorrow);
 }
 
 const sameText = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
@@ -84,45 +90,6 @@ const DEVICE_CHIP_LIMIT = 6;
  *   brand / model - not in the list: pick one, or tick "Not in the list"
  */
 type DeviceCheck = 'empty' | 'listed' | 'past' | 'manual' | 'brand' | 'model';
-
-type Period = 'AM' | 'PM';
-
-/** A bookable slot split into 24-hour parts, for the clock face. */
-interface SlotEntry {
-  slot: string;
-  hour24: number;
-  minute: number;
-}
-
-/** One tappable number on the clock face. */
-interface ClockMark {
-  key: string;
-  label: string;
-  aria: string;
-  hour24: number;
-  /** Set on minute marks; hour marks have none. */
-  slot: string | null;
-  x: number;
-  y: number;
-  disabled: boolean;
-  selected: boolean;
-}
-
-/** How far from the centre the numbers sit, as a percentage of the dial. */
-const CLOCK_RADIUS = 38;
-
-const pad2 = (value: number) => String(value).padStart(2, '0');
-const periodOf = (hour24: number): Period => (hour24 < 12 ? 'AM' : 'PM');
-const hour12 = (hour24: number) => hour24 % 12 || 12;
-
-/** Dial position for an angle in degrees (0 = 12 o'clock, clockwise). */
-function dialPoint(angle: number): { x: number; y: number } {
-  const radians = (angle * Math.PI) / 180;
-  return {
-    x: Number((CLOCK_RADIUS * Math.sin(radians)).toFixed(2)),
-    y: Number((-CLOCK_RADIUS * Math.cos(radians)).toFixed(2)),
-  };
-}
 
 /**
  * New Booking in 3 steps: Device (what and what's wrong) -> Schedule (branch,
@@ -149,6 +116,7 @@ function dialPoint(angle: number): { x: number; y: number } {
     IonTitle,
     IonToolbar,
     StatusBadgeComponent,
+    HourGridComponent,
   ],
   templateUrl: './new-booking.page.html',
   styleUrl: './new-booking.page.scss',
@@ -162,6 +130,7 @@ export class NewBookingPage implements OnInit {
   private readonly toast = inject(ToastController);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly branchPref = inject(BranchPreferenceService);
 
   @ViewChild(IonContent) private content?: IonContent;
   @ViewChild('modelInput') private modelInput?: IonInput;
@@ -198,6 +167,8 @@ export class NewBookingPage implements OnInit {
   readonly retrying = signal(false);
 
   readonly minDate = toLocalIsoDate(new Date());
+  /** Sundays are greyed out in the date picker: the shop is closed. */
+  readonly isOpenDay = isOpenDay;
   readonly saving = signal(false);
   /** True after a failed Next/Book press, so the current step shows its errors. */
   readonly showErrors = signal(false);
@@ -224,7 +195,7 @@ export class NewBookingPage implements OnInit {
     issues: this.formBuilder.control<IssueFlagKey[]>([], [atLeastOneIssue]),
     /** Optional extra detail on top of the picked issues. */
     issue_description: this.formBuilder.control('', [Validators.maxLength(500)]),
-    location: this.formBuilder.control(this.config.locations[0] ?? '', [trimmedRequired]),
+    location: this.formBuilder.control(this.startBranch(), [trimmedRequired]),
     booking_date: this.formBuilder.control('', [Validators.required, notPastDate]),
     booking_time: this.formBuilder.control('', [Validators.required]),
     technician_id: this.formBuilder.control(''),
@@ -239,113 +210,6 @@ export class NewBookingPage implements OnInit {
   readonly freeSlots = computed(() =>
     this.slotTimes.filter((slot) => !this.takenSet().has(slot) && !this.isPast(slot)),
   );
-
-  // ---------- analog time picker ----------
-
-  /** Pick the hour first; hours with several slots then ask for the minutes. */
-  readonly clockPhase = signal<'hour' | 'minute'>('hour');
-  /** The hour (0-23) whose minutes are showing. */
-  readonly clockHour = signal<number | null>(null);
-  private readonly periodChoice = signal<Period | null>(null);
-
-  private readonly slotEntries = computed<SlotEntry[]>(() =>
-    this.slotTimes.map((slot) => {
-      const minutes = timeToMinutes(slot);
-      return { slot, hour24: Math.floor(minutes / 60), minute: minutes % 60 };
-    }),
-  );
-
-  /** AM / PM, but only the halves of the day that have slots. */
-  readonly periods = computed<Period[]>(() => {
-    const found = new Set(this.slotEntries().map((entry) => periodOf(entry.hour24)));
-    return (['AM', 'PM'] as Period[]).filter((period) => found.has(period));
-  });
-
-  private readonly selectedEntry = computed<SlotEntry | null>(() => {
-    const time = this.values().booking_time;
-    if (!time) return null;
-    const chosen = normalizeTime(time);
-    return this.slotEntries().find((entry) => normalizeTime(entry.slot) === chosen) ?? null;
-  });
-
-  readonly activePeriod = computed<Period>(() => {
-    const periods = this.periods();
-    const forced = this.periodChoice();
-    if (forced && periods.includes(forced)) return forced;
-    const selected = this.selectedEntry();
-    if (selected) return periodOf(selected.hour24);
-    return periods[0] ?? 'AM';
-  });
-
-  /** The hour shown in the readout and, with several slots, the one to pick minutes in. */
-  private readonly displayHour = computed<number | null>(() => {
-    const browsing = this.clockHour();
-    if (this.clockPhase() === 'minute' && browsing !== null) return browsing;
-    const selected = this.selectedEntry();
-    return selected && periodOf(selected.hour24) === this.activePeriod() ? selected.hour24 : null;
-  });
-
-  readonly canBrowseMinutes = computed(() => {
-    const hour = this.displayHour();
-    return hour !== null && this.slotEntries().filter((entry) => entry.hour24 === hour).length > 1;
-  });
-
-  readonly clockReadout = computed(() => {
-    const hour = this.displayHour();
-    const selected = this.selectedEntry();
-    return {
-      hour: hour === null ? '--' : String(hour12(hour)),
-      minute: hour !== null && selected?.hour24 === hour ? pad2(selected.minute) : '--',
-    };
-  });
-
-  readonly clockMarks = computed<ClockMark[]>(() => {
-    const entries = this.slotEntries();
-    const selected = this.selectedEntry();
-    const browsing = this.clockPhase() === 'minute' ? this.clockHour() : null;
-
-    if (browsing !== null) {
-      return entries
-        .filter((entry) => entry.hour24 === browsing)
-        .map((entry) => ({
-          key: `m-${entry.slot}`,
-          label: pad2(entry.minute),
-          aria: formatTime(entry.slot),
-          hour24: entry.hour24,
-          slot: entry.slot,
-          ...dialPoint(entry.minute * 6),
-          disabled: this.isUnavailable(entry.slot),
-          selected: selected?.slot === entry.slot,
-        }));
-    }
-
-    const period = this.activePeriod();
-    return Array.from({ length: 12 }, (_, index) => {
-      const hour = index + 1;
-      const hour24 = (hour % 12) + (period === 'PM' ? 12 : 0);
-      const inHour = entries.filter((entry) => entry.hour24 === hour24);
-      return {
-        key: `h-${period}-${hour}`,
-        label: String(hour),
-        aria: `${hour} ${period}`,
-        hour24,
-        slot: null,
-        ...dialPoint((hour % 12) * 30),
-        disabled: inHour.every((entry) => this.isUnavailable(entry.slot)),
-        selected: selected?.hour24 === hour24,
-      };
-    });
-  });
-
-  /** Where the hand points, in degrees; null while nothing on this face is picked. */
-  readonly handAngle = computed<number | null>(() => {
-    const selected = this.selectedEntry();
-    if (!selected) return null;
-    if (this.clockPhase() === 'minute') {
-      return this.clockHour() === selected.hour24 ? selected.minute * 6 : null;
-    }
-    return periodOf(selected.hour24) === this.activePeriod() ? (selected.hour24 % 12) * 30 : null;
-  });
 
   // ---------- device lists ----------
 
@@ -424,6 +288,18 @@ export class NewBookingPage implements OnInit {
   });
 
   constructor() {
+    // A branch picked in the top bar becomes this form's branch, unless the
+    // customer is already past the Device step (then their own pick stays).
+    effect(() => {
+      const branch = this.branchPref.branch();
+      untracked(() => {
+        if (!branch || this.step() > 0 || this.booked()) return;
+        if (this.form.controls.location.value === branch) return;
+        this.form.controls.location.setValue(branch);
+        this.form.controls.booking_time.setValue('');
+        if (this.loaded()) void this.loadSlots();
+      });
+    });
     this.form.valueChanges.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => {
       this.values.set(this.form.getRawValue());
     });
@@ -569,7 +445,6 @@ export class NewBookingPage implements OnInit {
     this.step.set(index);
     this.showErrors.set(false);
     this.activeField.set(null);
-    this.resetClock();
     void this.content?.scrollToTop(0);
   }
 
@@ -702,48 +577,7 @@ export class NewBookingPage implements OnInit {
   pickLocation(location: string): void {
     this.form.controls.location.setValue(location);
     this.form.controls.booking_time.setValue('');
-    this.resetClock();
     void this.loadSlots();
-  }
-
-  /** Back to the hour face (the slot itself is cleared by the caller). */
-  private resetClock(): void {
-    this.clockPhase.set('hour');
-    this.clockHour.set(null);
-    this.periodChoice.set(null);
-  }
-
-  showHours(): void {
-    this.clockPhase.set('hour');
-  }
-
-  showMinutes(): void {
-    const hour = this.displayHour();
-    if (hour === null || !this.canBrowseMinutes()) return;
-    this.clockHour.set(hour);
-    this.clockPhase.set('minute');
-  }
-
-  pickPeriod(period: Period): void {
-    this.periodChoice.set(period);
-    this.clockPhase.set('hour');
-  }
-
-  /** An hour either books its only slot, or opens the minutes for that hour. */
-  pickMark(mark: ClockMark): void {
-    if (mark.disabled) return;
-    if (mark.slot) {
-      this.pickSlot(mark.slot);
-      return;
-    }
-    const inHour = this.slotEntries().filter((entry) => entry.hour24 === mark.hour24);
-    if (inHour.length === 1) {
-      this.clockHour.set(null);
-      this.pickSlot(inHour[0].slot);
-      return;
-    }
-    this.clockHour.set(mark.hour24);
-    this.clockPhase.set('minute');
   }
 
   pickSlot(slot: string): void {
@@ -763,7 +597,6 @@ export class NewBookingPage implements OnInit {
     const isoDate = date.slice(0, 10);
     this.form.controls.booking_date.setValue(isoDate);
     this.form.controls.booking_time.setValue('');
-    this.resetClock();
     this.selectedDate.set(isoDate);
     void this.loadSlots();
   }
@@ -776,7 +609,7 @@ export class NewBookingPage implements OnInit {
       return;
     }
 
-    // Another day or branch was picked meanwhile: that request fills the clock.
+    // Another day or branch was picked meanwhile: that request fills the hours.
     const isLatest = () =>
       this.form.controls.booking_date.value === date && this.form.controls.location.value === location;
 
@@ -847,9 +680,14 @@ export class NewBookingPage implements OnInit {
   }
 
   private applyDefaultDate(): void {
-    const date = tomorrowIsoDate();
+    const date = defaultBookingDate();
     this.form.controls.booking_date.setValue(date);
     this.selectedDate.set(date);
+  }
+
+  /** The customer's usual branch (top bar), else the first branch. */
+  private startBranch(): string {
+    return this.branchPref.branch() || this.config.locations[0] || '';
   }
 
   private buildDraft(serviceId: string): BookingDraft {
@@ -875,7 +713,7 @@ export class NewBookingPage implements OnInit {
       device_model: '',
       issues: [],
       issue_description: '',
-      location: this.config.locations[0] ?? '',
+      location: this.startBranch(),
       booking_date: '',
       booking_time: '',
       technician_id: '',
@@ -884,7 +722,6 @@ export class NewBookingPage implements OnInit {
     this.modelQuery.set('');
     this.manualDevice.set(false);
     this.showAllDevices.set(false);
-    this.resetClock();
     this.applyDefaultDate();
     this.direction.set('forward');
     this.step.set(0);

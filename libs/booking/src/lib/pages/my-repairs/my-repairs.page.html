@@ -12,7 +12,7 @@
         <div class="hero-text">
           <p class="eyebrow"><ion-icon name="sparkles-outline"></ion-icon> My bookings</p>
           <h1>Repair history</h1>
-          <p class="sub">Track every repair, save favourites and rate finished jobs.</p>
+          <p class="sub">Track every repair and rate finished jobs.</p>
         </div>
         <button type="button" class="new" [class.off]="bookingsLeft() === 0" (click)="goToNewBooking()">
           <ion-icon [name]="bookingsLeft() === 0 ? 'hourglass-outline' : 'add-outline'"></ion-icon>
@@ -26,8 +26,8 @@
         <button type="button" class="stat" (click)="pick('done')">
           <strong>{{ counts().done }}</strong><span>Completed</span>
         </button>
-        <button type="button" class="stat" (click)="pick('favorites')">
-          <strong>{{ counts().favorites }}</strong><span>Favourites</span>
+        <button type="button" class="stat" (click)="pick('all')">
+          <strong>{{ counts().all }}</strong><span>All repairs</span>
         </button>
       </div>
     </header>
@@ -76,7 +76,7 @@
     } @else if (visibleRepairs().length === 0) {
       <div class="empty-state">
         <span class="empty-ico">
-          <ion-icon [name]="filter() === 'favorites' && !search().trim() ? 'heart-outline' : 'calendar-outline'"></ion-icon>
+          <ion-icon name="calendar-outline"></ion-icon>
         </span>
         <h3>Nothing here</h3>
         <p>
@@ -90,9 +90,6 @@
                 } @else {
                   Nothing in the shop right now.
                 }
-              }
-              @case ('favorites') {
-                No favourites yet. Tap the heart on any repair to keep it here.
               }
               @case ('cancelled') {
                 You have no cancelled repairs.

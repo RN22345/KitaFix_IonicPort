@@ -1,5 +1,5 @@
 import { AbstractControl, ValidationErrors } from '@angular/forms';
-import { ISSUE_DEFINITIONS } from '../models/repair.model';
+import { ISSUE_DEFINITIONS, isSunday } from '../models/repair.model';
 
 /** Required after trim (so "   " does not pass). */
 export function trimmedRequired(control: AbstractControl): ValidationErrors | null {
@@ -10,7 +10,10 @@ export function trimmedRequired(control: AbstractControl): ValidationErrors | nu
   return null;
 }
 
-/** Date must be today or later. Mirrors the repairs_booking_date_rule trigger (migration 0023). */
+/**
+ * Date must be today or later and not a Sunday (the shop is closed).
+ * Mirrors the repairs_booking_date_rule trigger (migrations 0023 and 0101).
+ */
 export function notPastDate(control: AbstractControl): ValidationErrors | null {
   const value = control.value;
   if (typeof value !== 'string' || value.length === 0) {
@@ -22,7 +25,8 @@ export function notPastDate(control: AbstractControl): ValidationErrors | null {
   if (Number.isNaN(selected.getTime())) {
     return { invalidDate: true };
   }
-  return selected < today ? { pastDate: true } : null;
+  if (selected < today) return { pastDate: true };
+  return isSunday(value) ? { sunday: true } : null;
 }
 
 /**

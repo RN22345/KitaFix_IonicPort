@@ -10,7 +10,6 @@ import {
   shortRepairId,
   statusMeta,
 } from '../../models/repair.model';
-import { RepairExtrasService } from '../../services/repair-extras.service';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 
 @Component({
@@ -36,16 +35,6 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
             <app-status-badge [status]="repair().status"></app-status-badge>
           </p>
         </div>
-        <button
-          type="button"
-          class="fav-btn"
-          [class.on]="isFav()"
-          [attr.aria-pressed]="isFav()"
-          [attr.aria-label]="isFav() ? 'Remove from favourites' : 'Add to favourites'"
-          (click)="$event.stopPropagation(); toggleFav()"
-        >
-          <ion-icon [name]="isFav() ? 'heart' : 'heart-outline'"></ion-icon>
-        </button>
       </header>
 
       @if (progressStep() > 0) {
@@ -217,35 +206,6 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
       .repair-id {
         font-size: 0.76rem;
         color: var(--kf-muted);
-      }
-      .fav-btn {
-        flex: none;
-        display: grid;
-        place-items: center;
-        width: 34px;
-        height: 34px;
-        padding: 0;
-        border: 1px solid var(--kf-line);
-        border-radius: 50%;
-        background: var(--kf-surface-2);
-        color: var(--kf-muted);
-        font-size: 1.05rem;
-        cursor: pointer;
-        transition:
-          transform var(--kf-fast) var(--kf-ease),
-          background var(--kf-fast),
-          color var(--kf-fast);
-      }
-      .fav-btn:active {
-        transform: scale(0.85);
-      }
-      .fav-btn.on {
-        color: var(--kf-pink);
-        border-color: var(--kf-pink);
-        background: var(--kf-pink-soft);
-      }
-      .fav-btn.on ion-icon {
-        animation: kf-pop var(--kf-slow) var(--kf-ease);
       }
       .progress {
         position: relative;
@@ -434,8 +394,6 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
   ],
 })
 export class RepairCardComponent {
-  private readonly extras = inject(RepairExtrasService);
-
   readonly repair = input.required<Repair>();
   readonly showActions = input(false);
   /** Stars the customer gave this repair (0 = not reviewed yet). */
@@ -459,16 +417,11 @@ export class RepairCardComponent {
   readonly dateLabel = computed(() => formatBookingDate(this.repair().booking_date));
   readonly timeLabel = computed(() => formatTime(this.repair().booking_time));
   readonly shortId = computed(() => shortRepairId(this.repair().id));
-  readonly isFav = computed(() => this.extras.isFavorite(this.repair().id));
 
   /** Booked -> In repair -> Testing -> Ready; hidden for cancelled repairs. */
   readonly progressLabels = ['Booked', 'In repair', 'Testing', 'Ready'] as const;
   readonly progressStep = computed(() => statusMeta(this.repair().status).step);
   readonly statusLabel = computed(() => statusMeta(this.repair().status).label);
-
-  toggleFav(): void {
-    this.extras.toggleFavorite(this.repair().id);
-  }
 
   onBookAgain(): void {
     if (!this.bookAgainBlock()) this.bookAgain.emit(this.repair());

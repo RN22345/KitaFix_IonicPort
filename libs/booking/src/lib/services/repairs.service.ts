@@ -96,16 +96,64 @@ export class RepairsService {
     try {
       const user = await this.currentUserService.load();
       await Promise.all([this.refreshMyRepairs(), this.loadPickers(), this.refreshMyRatings()]);
-      this.realtime.watchCustomer(
-        user.id,
-        (repair) => this.applyRealtimeRepair(repair),
-        (repairId) => this.myRepairs.update((repairs) => repairs.filter((item) => item.id !== repairId)),
-      );
+      this.watchLive(user.id);
+      this.listenForReturn();
     } catch (error) {
       this.error.set(bookingErrorMessage(error));
     } finally {
       this.loading.set(false);
     }
+  }
+
+  private watchLive(customerId: string): void {
+    this.realtime.watchCustomer(
+      customerId,
+      (repair) => this.applyRealtimeRepair(repair),
+      (repairId) => this.myRepairs.update((repairs) => repairs.filter((item) => item.id !== repairId)),
+    );
+  }
+
+  /** Bumped after each quiet refresh, so screens can re-read their own data (Home reviews). */
+  readonly refreshTick = signal(0);
+  private lastQuietRefresh = 0;
+  private listening = false;
+
+  /** Coming back to the app or the browser window refreshes what the customer sees. */
+  private listenForReturn(): void {
+    if (this.listening || typeof document === 'undefined') return;
+    this.listening = true;
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void this.refreshQuietly();
+    });
+    window.addEventListener('focus', () => void this.refreshQuietly());
+  }
+
+  /**
+   * Reads the customer's repairs and ratings again without the loading skeleton,
+   * and reconnects the live channel if it dropped. Called when a tab opens and
+   * when the app comes back to the front. A status change found here also goes
+   * to the bell, in case the live channel missed it.
+   */
+  async refreshQuietly(): Promise<void> {
+    const user = this.currentUserService.user();
+    if (!user || !this.loadPromise || this.loading()) return;
+    const now = Date.now();
+    if (now - this.lastQuietRefresh < 3000) return;
+    this.lastQuietRefresh = now;
+    if (!this.realtime.isConnected()) this.watchLive(user.id);
+    try {
+      const fresh = await this.repository.listByCustomer(user.id);
+      const before = new Map(this.myRepairs().map((repair) => [repair.id, repair.status]));
+      for (const repair of fresh) {
+        const old = before.get(repair.id);
+        if (old && old !== repair.status) this.pushNotification(repair);
+      }
+      this.myRepairs.set(fresh);
+    } catch {
+      // Offline or a hiccup: keep what is on screen.
+    }
+    await this.refreshMyRatings();
+    this.refreshTick.update((tick) => tick + 1);
   }
 
   async refreshMyRepairs(): Promise<void> {

@@ -13,7 +13,6 @@ import {
   statusMeta,
 } from '../../models/repair.model';
 import { estimatePriceForRepair, formatCurrency, pricedService } from '../../pricing/price-estimate';
-import { RepairExtrasService } from '../../services/repair-extras.service';
 import { RepairsService } from '../../services/repairs.service';
 import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 
@@ -25,7 +24,7 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
     <ion-modal [isOpen]="isOpen()" (didDismiss)="onDismiss()" class="kf-detail">
       <ng-template>
         @if (repair(); as r) {
-          <!-- Sticky: back button + favourite stay put while the sheet scrolls -->
+          <!-- Sticky: back button stays put while the sheet scrolls -->
           <ion-header class="ion-no-border">
             <div class="top">
               <div class="top-inner">
@@ -33,16 +32,8 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
                   <ion-icon name="chevron-back-outline"></ion-icon>
                 </button>
                 <span class="top-title">Repair details</span>
-                <button
-                  type="button"
-                  class="round heart"
-                  [class.on]="fav()"
-                  (click)="toggleFav()"
-                  [attr.aria-pressed]="fav()"
-                  [attr.aria-label]="fav() ? 'Remove from favourites' : 'Add to favourites'"
-                >
-                  <ion-icon [name]="fav() ? 'heart' : 'heart-outline'"></ion-icon>
-                </button>
+                <!-- Keeps the title centred where the favourite button was. -->
+                <span class="round spacer" aria-hidden="true"></span>
               </div>
             </div>
           </ion-header>
@@ -265,13 +256,8 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
       .round:active {
         transform: scale(0.88);
       }
-      .heart.on {
-        color: var(--kf-pink);
-        border-color: var(--kf-pink);
-        background: var(--kf-pink-soft);
-      }
-      .heart.on ion-icon {
-        animation: kf-pop var(--kf-slow) var(--kf-ease);
+      .spacer {
+        visibility: hidden;
       }
       .sheet {
         padding: 0.9rem 1rem 1.5rem;
@@ -720,7 +706,6 @@ import { StatusBadgeComponent } from '../status-badge/status-badge.component';
 })
 export class RepairDetailComponent {
   private readonly booking = inject(RepairsService);
-  private readonly extras = inject(RepairExtrasService);
   private readonly config = inject(BOOKING_CONFIG);
   private readonly router = inject(Router);
 
@@ -766,10 +751,6 @@ export class RepairDetailComponent {
     return r ? estimatePriceForRepair(r, this.currentService(r)) : { base: 0, issueFees: 0, total: 0 };
   });
 
-  readonly fav = computed(() => {
-    const r = this.repair();
-    return r ? this.extras.isFavorite(r.id) : false;
-  });
   readonly isFinished = computed(() => {
     const r = this.repair();
     return !!r && (r.status === 'completed' || r.status === 'cancelled');
@@ -792,11 +773,6 @@ export class RepairDetailComponent {
 
   money(amount: number): string {
     return formatCurrency(amount, this.config.currency);
-  }
-
-  toggleFav(): void {
-    const r = this.repair();
-    if (r) this.extras.toggleFavorite(r.id);
   }
 
   /** Opens Team 4's review page (/tabs/my-repairs/review/:repairId). */

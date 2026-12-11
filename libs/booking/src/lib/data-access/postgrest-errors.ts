@@ -33,6 +33,12 @@ export function mapPostgrestError(error: PostgrestError): BookingError {
     case '23503':
       return new BookingError('INVALID_INPUT', CHOICE_UNAVAILABLE_MESSAGE, { cause: error });
     case '23514':
+      // repairs_booking_date_rule (migration 0101)
+      if (/sunday/i.test(error.message)) {
+        return new BookingError('INVALID_INPUT', 'We are closed on Sundays. Please pick another day.', {
+          cause: error,
+        });
+      }
       return new BookingError(
         'INVALID_INPUT',
         'The booking did not pass the validation rules. Check the device, date, and at least one issue.',

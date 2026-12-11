@@ -2,25 +2,12 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, output, sign
 import { Router } from '@angular/router';
 import { IonIcon, IonPopover } from '@ionic/angular';
 import { BarActionsComponent } from '@kitafix/theme';
+import { BranchPreferenceService } from '../../services/branch-preference.service';
 import { RepairsService } from '../../services/repairs.service';
 
 /**
- * REMOVE-CANDIDATE 3 (docs/Removal_Candidates.md): the location is kept only in this browser. Booking
- * asks for a branch and never reads it.
- */
-const LOCATION_KEY = 'kf-customer-location';
-
-function readLocation(): string {
-  try {
-    return localStorage.getItem(LOCATION_KEY) ?? '';
-  } catch {
-    return '';
-  }
-}
-
-/**
- * Top bar of the customer tabs: brand, location, notifications, then the shared
- * light/dark button and account menu. The account page itself is the Account tab.
+ * Top bar of the customer tabs: brand, the customer's branch, notifications, then
+ * the shared light/dark button. The account pages are behind the Account tab.
  */
 @Component({
   selector: 'app-top-nav',
@@ -32,11 +19,11 @@ function readLocation(): string {
         <img src="assets/logo-light.png" alt="" />
       </button>
 
-      <button type="button" id="nav-location" class="loc" aria-label="Change your location">
-        <span class="loc-pin"><ion-icon name="location-outline"></ion-icon></span>
+      <button type="button" id="nav-location" class="loc" aria-label="Change your branch">
+        <span class="loc-pin"><ion-icon name="storefront-outline"></ion-icon></span>
         <span class="loc-text">
-          <small>Your location</small>
-          <strong>{{ location() || 'Not set' }}</strong>
+          <small>Your branch</small>
+          <strong>{{ branch() || 'Pick a branch' }}</strong>
         </span>
         <ion-icon name="chevron-down-outline" class="caret"></ion-icon>
       </button>
@@ -53,6 +40,7 @@ function readLocation(): string {
         [detail]="user()?.email ?? 'Customer'"
         [photo]="photo()"
         accountUrl="/tabs/account"
+        [showAccount]="false"
         (signOut)="signOut.emit()"
       ></kf-bar-actions>
     </header>
@@ -86,30 +74,40 @@ function readLocation(): string {
       </ng-template>
     </ion-popover>
 
-    <!-- Location -->
+    <!-- Branch -->
     <ion-popover trigger="nav-location" triggerAction="click" class="kf-popover" #locPop>
       <ng-template>
         <div class="pop">
-          <div class="pop-head"><h3>Your location</h3></div>
-          <label class="field">
-            <ion-icon name="location-outline"></ion-icon>
-            <input
-              #locInput
-              type="text"
-              maxlength="60"
-              placeholder="City or barangay"
-              [value]="location()"
-              (keydown.enter)="saveLocation(locInput.value); locPop.dismiss()"
-            />
-          </label>
-          <button type="button" class="soft-btn" (click)="detectLocation()" [disabled]="locating()">
-            <ion-icon name="locate-outline"></ion-icon>
-            {{ locating() ? 'Finding you...' : 'Use my current location' }}
-          </button>
+          <div class="pop-head"><h3>Your branch</h3></div>
+          <p class="pop-note">The booking form starts with this branch.</p>
+          <div class="branches" role="radiogroup" aria-label="Branch">
+            @for (name of branches; track name) {
+              <button
+                type="button"
+                role="radio"
+                class="branch"
+                [class.on]="branch() === name"
+                [attr.aria-checked]="branch() === name"
+                (click)="pickBranch(name); locPop.dismiss()"
+              >
+                <ion-icon [name]="branch() === name ? 'radio-button-on' : 'radio-button-off'"></ion-icon>
+                <span>{{ name }}</span>
+                @if (nearestKm() !== null && branch() === name) {
+                  <small>{{ nearestKm() }} km</small>
+                }
+              </button>
+            }
+          </div>
+          @if (canFindNearest) {
+            <button type="button" class="soft-btn" (click)="findNearest()" [disabled]="locating()">
+              <ion-icon name="locate-outline"></ion-icon>
+              {{ locating() ? 'Finding you...' : 'Find my nearest branch' }}
+            </button>
+            <p class="pop-note">Your location stays on this phone.</p>
+          }
           @if (locationError()) {
             <p class="err">{{ locationError() }}</p>
           }
-          <button type="button" class="solid-btn" (click)="saveLocation(locInput.value); locPop.dismiss()">Save location</button>
         </div>
       </ng-template>
     </ion-popover>
@@ -281,32 +279,49 @@ function readLocation(): string {
         font-size: 2rem;
         opacity: 0.6;
       }
-      .field {
+      .pop-note {
+        margin: 0 0.8rem 0.6rem;
+        color: var(--kf-muted);
+        font-size: 0.74rem;
+      }
+      .branches {
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
+        margin: 0 0.5rem 0.6rem;
+      }
+      .branch {
         display: flex;
         align-items: center;
-        gap: 0.5rem;
-        margin: 0.2rem 0.5rem 0.6rem;
-        padding: 0.6rem 0.8rem;
+        gap: 0.55rem;
+        padding: 0.65rem 0.8rem;
         border: 1px solid var(--kf-line);
         border-radius: 14px;
         background: var(--kf-surface-2);
-        color: var(--kf-muted);
-      }
-      .field:focus-within {
-        border-color: var(--kf-accent);
-      }
-      .field input {
-        flex: 1;
-        min-width: 0;
-        border: 0;
-        outline: 0;
-        background: transparent;
         color: var(--kf-text);
-        font: inherit;
-        font-size: 0.9rem;
+        font-size: 0.88rem;
+        font-weight: 600;
+        text-align: left;
       }
-      .soft-btn,
-      .solid-btn {
+      .branch span {
+        flex: 1;
+      }
+      .branch small {
+        color: var(--kf-muted);
+        font-weight: 500;
+      }
+      .branch ion-icon {
+        color: var(--kf-muted);
+        font-size: 1.1rem;
+      }
+      .branch.on {
+        border-color: var(--kf-accent);
+        background: var(--kf-accent-soft);
+      }
+      .branch.on ion-icon {
+        color: var(--kf-accent);
+      }
+      .soft-btn {
         display: flex;
         align-items: center;
         justify-content: center;
@@ -322,10 +337,6 @@ function readLocation(): string {
       .soft-btn {
         background: var(--kf-accent-soft);
         color: var(--kf-accent);
-      }
-      .solid-btn {
-        background: var(--kf-accent);
-        color: var(--kf-on-accent);
       }
       .soft-btn:disabled {
         opacity: 0.6;
@@ -351,7 +362,12 @@ export class TopNavComponent implements OnInit {
   readonly notifications = this.booking.notifications;
   readonly unreadCount = this.booking.unreadCount;
 
-  readonly location = signal(readLocation());
+  private readonly branchPref = inject(BranchPreferenceService);
+  readonly branches = this.branchPref.branches;
+  readonly branch = this.branchPref.branch;
+  readonly canFindNearest = this.branchPref.canFindNearest;
+  /** Distance to the branch "Find my nearest branch" picked; null after a manual pick. */
+  readonly nearestKm = signal<number | null>(null);
   readonly locating = signal(false);
   readonly locationError = signal('');
 
@@ -367,37 +383,23 @@ export class TopNavComponent implements OnInit {
     void this.router.navigateByUrl(url);
   }
 
-  saveLocation(value: string): void {
-    const clean = value.trim().slice(0, 60);
-    this.location.set(clean);
+  pickBranch(name: string): void {
+    this.branchPref.set(name);
+    this.nearestKm.set(null);
     this.locationError.set('');
-    try {
-      localStorage.setItem(LOCATION_KEY, clean);
-    } catch {
-      // Not remembered on this device.
-    }
   }
 
-  detectLocation(): void {
-    if (!('geolocation' in navigator)) {
-      this.locationError.set('Location is not available on this device. Type it instead.');
-      return;
-    }
+  async findNearest(): Promise<void> {
     this.locating.set(true);
     this.locationError.set('');
-    navigator.geolocation.getCurrentPosition(
-      (position) => {
-        const lat = position.coords.latitude.toFixed(2);
-        const lng = position.coords.longitude.toFixed(2);
-        this.saveLocation(`Near ${lat}, ${lng}`);
-        this.locating.set(false);
-      },
-      () => {
-        this.locating.set(false);
-        this.locationError.set('Could not get your location. Please type it instead.');
-      },
-      { timeout: 8000 },
-    );
+    try {
+      const found = await this.branchPref.findNearest();
+      this.nearestKm.set(Math.round(found.km * 10) / 10);
+    } catch (error) {
+      this.locationError.set(error instanceof Error ? error.message : 'Could not find your nearest branch.');
+    } finally {
+      this.locating.set(false);
+    }
   }
 
   timeAgo(iso: string): string {
