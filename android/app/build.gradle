@@ -5,7 +5,7 @@ def appVersion = new groovy.json.JsonSlurper().parse(file('../../package.json'))
 def (major, minor, patch) = appVersion.tokenize('.')*.toInteger()
 
 android {
-    namespace = "com.example.app"
+    namespace = "com.kitafix.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.kitafix.app"

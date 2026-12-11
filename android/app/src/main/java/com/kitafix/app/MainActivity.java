@@ -1,4 +1,4 @@
-package com.example.app;
+package com.kitafix.app;
 
 import com.getcapacitor.BridgeActivity;
 

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="kf_dark">#0B1220</color>
+    <!-- Launch screen behind the icon (Android 12+): the blue of the artist's loading background -->
+    <color name="kf_splash">#003DA9</color>
 </resources>

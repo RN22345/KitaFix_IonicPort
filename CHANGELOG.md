@@ -17,6 +17,7 @@ Customer-side feedback from 2026-12-11. Migration 0101 is applied to the hosted 
 - Account: the customer top bar no longer has the avatar and its menu; the bottom Account tab shows the customer's photo or initial instead. Admin and technician bars are unchanged.
 - Light mode: stronger card borders and shadows (`--kf-line`, `--kf-shadow`, `--kf-shadow-lift`). Dark mode is unchanged.
 - Home: the rank card's label is "Your progress" (was "Loyalty"), so it promises nothing.
+- Android app: KitaFix launcher icon on every phone (Android 8+ showed the Capacitor default) and a KitaFix launch screen, both from the artist's files (`tools/android/make-app-icons.py`). The code package is `com.kitafix.app` (was the template's `com.example.app`); the app id was already `com.kitafix.app`, so 0.4.x updates in place. Template sample tests removed.
 
 ### Added
 - No Sunday bookings. Date pickers grey out Sundays (booking form, customer reschedule), Team 3's admin reschedule refuses them, and migration `0101_no_sunday_bookings.sql` makes the database refuse a new or moved booking on a Sunday. Existing Sunday bookings are not touched.
