@@ -62,7 +62,7 @@ import { estimatePrice, formatCurrency } from '../../pricing/price-estimate';
 import { issueCoveredBy, serviceForIssues, suggestService } from '../../pricing/service-match';
 import { BranchPreferenceService } from '../../services/branch-preference.service';
 import { RepairsService } from '../../services/repairs.service';
-import { HourGridComponent } from '../../ui/hour-grid/hour-grid.component';
+import { ClockPickerComponent } from '../../ui/clock-picker/clock-picker.component';
 import { StatusBadgeComponent } from '../../ui/status-badge/status-badge.component';
 import {
   atLeastOneIssue,
@@ -116,7 +116,7 @@ type DeviceCheck = 'empty' | 'listed' | 'past' | 'manual' | 'brand' | 'model';
     IonTitle,
     IonToolbar,
     StatusBadgeComponent,
-    HourGridComponent,
+    ClockPickerComponent,
   ],
   templateUrl: './new-booking.page.html',
   styleUrl: './new-booking.page.scss',

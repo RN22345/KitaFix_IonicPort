@@ -405,12 +405,12 @@
                   <span>Checking available hours...</span>
                 </div>
               } @else {
-                <app-hour-grid
+                <app-clock-picker
                   [slots]="slotTimes"
                   [free]="freeSlots()"
                   [selected]="values().booking_time"
                   (picked)="pickSlot($event)"
-                ></app-hour-grid>
+                ></app-clock-picker>
                 @if (freeSlots().length === 0) {
                   <ion-note class="error" color="warning">
                     No free hours left that day at this branch. Try another date.

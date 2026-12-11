@@ -7,6 +7,11 @@ versioning follows [Semantic Versioning](https://semver.org/) loosely
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-11
+
+### Changed
+- Booking time: the analog clock is back (0.5.0 had swapped it for a grid of buttons). It now has one dial and no AM/PM switch: the shop's hours (9-11 and 1-5) never share a number, so each number is one hour, and the readout shows AM or PM for it. Numbers that are not shop hours are faint; taken hours are struck through. The reschedule pop-up uses the same clock.
+
 ## [0.5.0] - 2026-12-11
 
 Customer-side feedback from 2026-12-11. Migration 0101 is applied to the hosted project.

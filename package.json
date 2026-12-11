@@ -1,6 +1,6 @@
 {
   "name": "kitafix-booking",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "description": "KitaFix Team 2 - Booking & Scheduling module. Ionic + Angular standalone + Supabase.",
   "scripts": {

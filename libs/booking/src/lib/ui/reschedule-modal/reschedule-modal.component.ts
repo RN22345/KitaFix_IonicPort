@@ -26,7 +26,7 @@ import {
   toLocalIsoDate,
 } from '../../models/repair.model';
 import { RepairsService } from '../../services/repairs.service';
-import { HourGridComponent } from '../hour-grid/hour-grid.component';
+import { ClockPickerComponent } from '../clock-picker/clock-picker.component';
 
 /**
  * Recommended feature: reschedule a pending booking.
@@ -49,7 +49,7 @@ import { HourGridComponent } from '../hour-grid/hour-grid.component';
     IonSpinner,
     IonTitle,
     IonToolbar,
-    HourGridComponent,
+    ClockPickerComponent,
   ],
   template: `
     <ion-modal class="kf-modal" [isOpen]="isOpen()" (didDismiss)="isOpen.set(false)">
@@ -82,12 +82,12 @@ import { HourGridComponent } from '../hour-grid/hour-grid.component';
           ></ion-datetime>
 
           <p class="group-label">New time</p>
-          <app-hour-grid
+          <app-clock-picker
             [slots]="slotTimes"
             [free]="loadingSlots() ? [] : freeSlots()"
             [selected]="bookingTime()"
             (picked)="bookingTime.set($event)"
-          ></app-hour-grid>
+          ></app-clock-picker>
 
           @if (loadingSlots()) {
             <div class="inline-loading">
@@ -136,7 +136,7 @@ import { HourGridComponent } from '../hour-grid/hour-grid.component';
         font-size: 0.85rem;
         font-weight: 700;
       }
-      app-hour-grid {
+      app-clock-picker {
         display: block;
         margin-bottom: 0.5rem;
       }
